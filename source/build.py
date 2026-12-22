@@ -91,11 +91,14 @@ def main():
     app_js = read(SRC / 'app.js')
     luts_js = read(SRC / 'luts.js')
     comm_js = read(SRC / 'community.js')
+    next_js = read(SRC / 'next.js')
     marker_lut = '/* ---- 30_render.js ---- */'
     marker_comm = '/* ---- 60_projects.js ---- */'
-    assert marker_lut in app_js and marker_comm in app_js
+    marker_boot = '/* ---- 99_boot.js ---- */'
+    assert marker_lut in app_js and marker_comm in app_js and marker_boot in app_js
     app_js = app_js.replace(marker_lut, luts_js + '\n' + marker_lut, 1)
     app_js = app_js.replace(marker_comm, comm_js + '\n' + marker_comm, 1)
+    app_js = app_js.replace(marker_boot, next_js + '\n' + marker_boot, 1)
     html = head + '<style>\n' + css + '\n</style>' + body_head + assets + '<script>\n' + i18n_data + i18n_js + '\n</script>\n<script>\n' + app_js + '</script>\n</body>\n</html>\n'
     OUT.write_text(html, encoding='utf-8')
     print(f'built {OUT} ({len(html):,} chars)')

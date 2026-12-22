@@ -38,7 +38,21 @@ Only Python 3 is needed (no npm/pip dependencies).
 
 ---
 
-## Features (current v2 build)
+## What's new in v2.1.0 (build 3)
+
+- **About MemiCut redesign** — cat logo/version badge, **Version 2.1.0 (3)**, **Star on GitHub**, and Community links: YouTube Main (`@gunxplains`), YouTube Backup (`@rdmanhwarecaps`), Instagram (`@gunxplains`), GitHub (`@rabindra112-memeroll`), Discord server.
+- **Updates page** — Current Version card, **Check for Updates** (latest stable GitHub release only; pre-releases/drafts ignored) → “App Up to Date” dialog or Update Available → GitHub download link.
+- **OTA updates** — About/Updates toggle (“Check for verified JS & UI updates from GitHub Releases on startup”), **Check for OTA update** (fetches `ota-manifest.json`, verifies SHA-256 bundle, saves it for next launch), Current bundle (Built-in / Downloaded OTA).
+- **Troubleshooting** — Detailed logging toggle (24-hour auto-off, up to 2 MB, stored in IndexedDB), Export logs (links, emails, keys & sign-in data redacted), Clear logs, **Create bug report** (description + optional screenshot + redacted logs packaged as `.zip`), Report a problem on Discord link. Automatic Discord bug-channel upload comes later when the channel/webhook exists.
+- **Data Management** — **Cache Manager** (storage estimate + clear thumbnails/waveforms, proxies, fonts, community cache, OTA cache), **Backup & Restore** (`.zip` with settings, presets, templates, projects + their media; restore reloads app), **Import & Export** (`.crea` project/template/preset import/export, caption tools).
+- **Captions / CC files** — editor Captions sheet now has **AI Auto Captions**, **Import captions (.srt/.vtt)** (creates editable caption layers with timing) and **Export captions (.srt)**.
+- **Audio tools** — fade in/out (already in engine, now alongside), **auto-ducking under voiceover** (~28% with smooth ramp, on/off per layer), **volume keyframes** (add at playhead, timeline chips, remove), applied in both preview and export mix.
+- **Export presets** — Reels 1080p, Shorts 1080p, YouTube 4K quick chips, estimated size, export-complete notification (browser Notification where allowed + in-app toast).
+- **New transitions + recap presets** — added **3D Flip** transition (with existing Zoom, Slide, Whip, Spin, Glitch, Flash); Motion Lab adds **Manhwa Recap**, **Hook Intro**, **Suspense** alongside Anime Impact / Beat Pulse / Retro VHS / Dreamy Glow / Glitch Cut / Cinematic.
+- **Text + Stickers pack** — Add → Sticker emoji sheet (50 emojis as text layers); Text style → Presets adds built-in **Anime Title, Neon Glow, Bold Outline, Recap Caption, Clean Quote, Comic Pop**.
+- **Official community templates** — Templates tab shows **Official** category; admins can publish a `.crea` template (cloud button in Templates). Users download/import official templates into Mine and open them; existing built-in & Mine templates unchanged.
+
+## Features (v2 core)
 
 - **Simple | Pro | Motion modes** — Simple hides advanced tools; Pro unlocks keyframes, blending, speed curves, Shape/Solid/Slot, border & shadow, In/Out, order, full effects; Motion adds **Motion Lab** combos and up to 16 effects per layer. Switching modes never deletes project data.
 - **English default + Hinglish switch** — choose on first launch or in **Settings → Editing → App language**; switching is instant with lossless restore.

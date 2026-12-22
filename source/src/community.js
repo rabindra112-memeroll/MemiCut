@@ -543,6 +543,23 @@ const Community = (() => {
     if (!row.title) throw new Error('Title is required.');
     return insertOfficial(row, null, null, null);
   }
+  async function addOfficialTemplate(o) {
+    if (!o.file) throw new Error('Choose a .crea template file.');
+    if (o.file.size > CONFIG.LIMITS.maxCreaAssets) throw new Error('Template file must be 20 MB or smaller.');
+    let man;
+    try { const z = await Zip.read(o.file); man = JSON.parse(await z.text('manifest.json')); }
+    catch (e) { throw new Error('This .crea file is damaged or not a template export.'); }
+    if (!man || man.format !== 'crea' || man.kind !== 'template') throw new Error('Export a template from Templates → Mine → Share, then upload that .crea file.');
+    const adm = await ensureAdmin(); if (!adm) throw new Error('Admin sign-in required.');
+    const path = 'official/template/' + U.uid('tpl') + '.crea';
+    const row = {
+      kind: 'template', title: String(o.title || man.name || 'Official template').trim().slice(0, 80), description: String(o.description || '').trim().slice(0, 400),
+      tags: (o.tags || []).slice(0, 8), author_id: adm.user_id, author_name: 'MemiCut Official', status: 'official',
+      data: { crea: true, size: o.file.size, ratio: /^[0-9]+:[0-9]+$/.test(man.ratio || '') ? man.ratio : '' },
+      storage_bucket: 'official-media', storage_path: path, mime: 'application/zip', size_bytes: o.file.size,
+    };
+    return insertOfficial(row, o.file, path, 'application/zip');
+  }
   async function publishLocalPreset(rec) {
     if (!(await ensureAdmin())) throw new Error('Sign in as admin first (Community → Admin).');
     if (rec.kind === 'fx') return addOfficialEffectPreset({ title: rec.name, description: 'Published from editor', fx: rec.data || [] });
@@ -1001,7 +1018,7 @@ const Community = (() => {
     gradeFromColor, applyEffectPreset, ensureOfficialAudio, ensureOfficialLut, previewOfficialAudio, stopPreview,
     submitDataPending, submitAudioPending, submitLutPending, refreshMine, submissions, openSubmitSheet,
     refreshPending, pendingList, approve, reject, unpublish, deleteItem, fetchSubmissionBlob,
-    addOfficialAudio, addOfficialLut, addOfficialEffectPreset, addOfficialFilterPreset, publishLocalPreset,
+    addOfficialAudio, addOfficialLut, addOfficialEffectPreset, addOfficialFilterPreset, addOfficialTemplate, publishLocalPreset, publicUrl,
     browseOfficialAudio, statusFor, ago, on: ev.on, extFor, normalizeMime,
   };
 })();

@@ -10,8 +10,8 @@
    ===================================================================== */
 const CONFIG = {
   APP_NAME: 'MemiCut',
-  VERSION_NAME: '2.0.0',
-  VERSION_CODE: 2,
+  VERSION_NAME: '2.1.0',
+  VERSION_CODE: 3,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -28,14 +28,20 @@ const CONFIG = {
      { latest_version_code, latest_version_name, min_supported_version_code, apk_url, changelog }.
      Leave empty to hide the update check. */
   UPDATE_URL: '',
+  GITHUB_REPO: 'rabindra112-memeroll/MemiCut',
+  GITHUB_RELEASES: 'https://github.com/rabindra112-memeroll/MemiCut/releases',
+  OTA_MANIFEST_ASSET: 'ota-manifest.json',
 
-  TUTORIAL_URL: 'https://www.youtube.com/results?search_query=video+editing+tutorial',
+  TUTORIAL_URL: 'https://youtube.com/@gunxplains',
   FONT_CDN: 'https://cdn.jsdelivr.net/npm/@fontsource/',
 
   LINKS: {
-    youtube: 'https://www.youtube.com/results?search_query=video+editing+tutorial',
-    instagram: '',
-    telegram: '',
+    youtube: 'https://youtube.com/@gunxplains',
+    youtubeBackup: 'https://youtube.com/@rdmanhwarecaps',
+    instagram: 'https://www.instagram.com/gunxplains',
+    github: 'https://github.com/rabindra112-memeroll',
+    repo: 'https://github.com/rabindra112-memeroll/MemiCut',
+    discord: 'https://discord.gg/PFaAyBzNzb',
     email: '',
   },
 
@@ -505,6 +511,10 @@ const Settings = (() => {
     haptics: true,
     geminiModel: CONFIG.GEMINI.MODEL_TEXT,
     onboardingDone: false,
+    otaUpdates: true,          // check for verified OTA JS/UI bundle on startup
+    detailedLogs: false,       // troubleshooting: detailed logs for bug reports
+    detailedLogsUntil: 0,      // auto turn off timestamp
+    exportNotify: true,        // notification when export completes
     deviceTier: null,
     lastUpdateCheck: 0,
   };
@@ -653,6 +663,7 @@ const Icons = {
   hand: '<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
   fit: '<path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>',
   globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
   send: '<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>',
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>',
 };
@@ -817,7 +828,8 @@ const Cat = (() => {
     tr_crossfade: { name: 'Crossfade', icon: 'blend' },
     tr_dip_black: { name: 'Dip to Black', icon: 'opacity' },
     tr_slide: { name: 'Slide', icon: 'chevr' },
-    tr_zoom_in: { name: 'Zoom In', icon: 'upscale' },
+    tr_zoom_in: { name: 'Zoom', icon: 'upscale' },
+    tr_3d: { name: '3D Flip', icon: 'layers' },
     tr_whip: { name: 'Whip', icon: 'move' },
     tr_spin: { name: 'Spin', icon: 'refresh' },
     tr_glitch: { name: 'Glitch', icon: 'grid' },
@@ -3074,7 +3086,7 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
 
     /** transform + opacity deltas from Move/Opacity effects and transitions */
     function fxState(p, l, tl, beats) {
-      const s = { dx: 0, dy: 0, drot: 0, ds: 1, op: 1, flash: null, glitch: 0, mblur: null, blur: 0, flipX: 1, pack: 1 };
+      const s = { dx: 0, dy: 0, drot: 0, ds: 1, op: 1, flash: null, glitch: 0, mblur: null, blur: 0, flipX: 1, sxF: 1, pack: 1 };
       const T0 = l.start + tl;
       const TAU = Math.PI * 2;
       const easeOut = (x) => U.ease('out', x), easeIO = (x) => U.ease('inout', x);
@@ -3294,6 +3306,7 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
             break;
           }
           case 'tr_zoom_in': if (into) { s.ds *= 1.25 - 0.25 * e; s.op *= e; } else { s.ds *= 1 + 0.5 * e; if (!isMain) s.op *= 1 - e; } break;
+          case 'tr_3d': if (into) { s.sxF *= Math.max(0.04, e); s.ds *= 1 + 0.15 * (1 - e); s.op *= Math.min(1, e * 2); } else { s.sxF *= Math.max(0.04, 1 - e); s.ds *= 1 + 0.15 * e; if (!isMain) s.op *= Math.min(1, (1 - e) * 2); } break;
           case 'tr_whip': { const d = into ? (1 - e) : -e; s.dx += d * W; s.mblur = { a: 0, len: Math.sin(Math.PI * u) * W * 0.12 }; break; }
           case 'tr_spin': if (into) { s.drot += (1 - e) * -180; s.ds *= 0.6 + 0.4 * e; s.op *= e; } else { s.drot += e * 180; s.ds *= 1 - 0.4 * e; if (!isMain) s.op *= 1 - e; } break;
           case 'tr_glitch': if (into) { s.glitch = Math.max(s.glitch, 1 - u); if (isMain && u < 0.5) s.op *= 0; else if (!isMain) s.op *= e; } else { s.glitch = Math.max(s.glitch, u); if (!isMain) s.op *= 1 - e; } break;
@@ -3432,7 +3445,7 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
         const pcx = p.width / 2, pcy = p.height / 2;
         const x = pcx + ((M.prop(l, 'x', tl) + s.dx) - pcx) * pack;
         const y = pcy + ((M.prop(l, 'y', tl) + s.dy) - pcy) * pack;
-        const sx = M.prop(l, 'sx', tl) * s.ds * pack * (s.flipX === undefined ? 1 : s.flipX);
+        const sx = M.prop(l, 'sx', tl) * s.ds * pack * (s.flipX === undefined ? 1 : s.flipX) * (s.sxF === undefined ? 1 : s.sxF);
         const sy = M.prop(l, 'sy', tl) * s.ds * pack;
         const rdeg = M.prop(l, 'rot', tl) + s.drot;
         const m = mul(mul(mul(mul(mul(T(x * sc, y * sc), R(rdeg)), K(M.prop(l, 'skx', tl), M.prop(l, 'sky', tl))), S(sx, sy)), T(-ax * cw * sc, -ay * ch * sc)), S(cw * sc, ch * sc));
@@ -3965,6 +3978,7 @@ const Player = (() => {
   }
 
   function gainFor(l, tl) {
+    if (typeof AudioMix !== 'undefined') return AudioMix.envAt(p, l, tl);
     if (l.muted || l.hidden) return 0;
     if (l.curve && !l.curveAudio) return 0;
     let g = l.vol === undefined ? 1 : l.vol;
@@ -4150,12 +4164,18 @@ const Exporter = (() => {
           src.playbackRate.setValueCurveAtTime(vals, l.start, Math.max(0.01, l.dur));
         } else src.playbackRate.value = speed;
       }
-      // envelope
+      // envelope (fade in/out + volume keyframes + auto-ducking under voiceover)
       g.gain.setValueAtTime(0, 0);
       const s0 = l.start, s1 = l.start + l.dur;
-      g.gain.setValueAtTime(l.fadeIn > 0 ? 0 : vol, s0);
-      if (l.fadeIn > 0) g.gain.linearRampToValueAtTime(vol, s0 + Math.min(l.fadeIn, l.dur / 2));
-      if (l.fadeOut > 0) { g.gain.setValueAtTime(vol, Math.max(s0, s1 - Math.min(l.fadeOut, l.dur / 2))); g.gain.linearRampToValueAtTime(0, s1); }
+      if (typeof AudioMix !== 'undefined') {
+        const curve = AudioMix.envelope(p, l, Math.max(2, Math.min(4000, Math.ceil(l.dur * 20))));
+        g.gain.setValueAtTime(curve[0], s0);
+        try { g.gain.setValueCurveAtTime(curve, s0, Math.max(0.01, l.dur)); } catch (e) { g.gain.setValueAtTime(vol, s0); }
+      } else {
+        g.gain.setValueAtTime(l.fadeIn > 0 ? 0 : vol, s0);
+        if (l.fadeIn > 0) g.gain.linearRampToValueAtTime(vol, s0 + Math.min(l.fadeIn, l.dur / 2));
+        if (l.fadeOut > 0) { g.gain.setValueAtTime(vol, Math.max(s0, s1 - Math.min(l.fadeOut, l.dur / 2))); g.gain.linearRampToValueAtTime(0, s1); }
+      }
       src.connect(g); g.connect(lim);
       try { src.start(s0, Math.max(0, offset), Math.max(0.01, l.curve ? l.srcDur : len)); src.stop(s1); any = true; } catch (e) { console.warn(e); }
     }
@@ -7155,6 +7175,13 @@ const AIScreens = (() => {
         ...group('Community & Admin', [
           li('globe', 'Community library', 'Official sounds, effects, filters & LUTs' + (Community.lastSyncAt() ? ' · synced ' + Shell.ago(Community.lastSyncAt()) : ''), null, () => Nav.go('community')),
           li('shield', Community.isAdmin() ? 'Admin panel' : 'Admin sign in', Community.isAdmin() ? 'Signed in as admin — review & publish' : 'Review submissions and publish official content', null, () => Nav.go('community', { tab: 'admin' })),
+          li('send', 'Report a problem on Discord', 'Join our Discord server for help & bug reports', null, () => U.openLink(CONFIG.LINKS.discord)),
+        ]),
+        ...group('Data Management', [
+          li('db', 'Cache Manager', 'Calculate and clear app caches', null, () => Nav.go('cache')),
+          li('cloud', 'Backup & Restore', 'Export or import settings, presets, templates and projects', null, () => Nav.go('backup')),
+          li('fileimp', 'Import & Export', '.crea files, captions (.srt/.vtt) and settings', null, () => Nav.go('dataio')),
+          li('download', 'Updates', 'Current version ' + CONFIG.VERSION_NAME + ' · check for updates', null, () => Nav.go('updates')),
         ]),
         ...group('Storage', [
           li('db', 'Storage use', est ? `${U.bytes(est.usage || 0)} use · ${U.bytes(est.quota || 0)} available` : 'Couldn\'t determine', null),
@@ -7166,10 +7193,10 @@ const AIScreens = (() => {
         ...group('Help', [
           li('youtube', 'Tutorials', 'How to use MemiCut', null, () => U.openLink(CONFIG.TUTORIAL_URL)),
           li('book', 'Replay intro', '', null, () => Nav.go('onboarding', { replay: true })),
-          CONFIG.UPDATE_URL ? li('refresh', 'Check for updates', 'Version ' + CONFIG.VERSION_NAME, null, () => checkUpdate(true)) : null,
+          li('refresh', 'Check for updates', 'Current version ' + CONFIG.VERSION_NAME, null, () => Nav.go('updates')),
         ]),
         ...group('About', [
-          li('info', 'About & licences', 'Version ' + CONFIG.VERSION_NAME, null, () => Nav.go('about')),
+          li('info', 'About MemiCut', 'Version ' + CONFIG.VERSION_NAME + ' · links, OTA updates, troubleshooting', null, () => Nav.go('about')),
           li('bug', 'Error log', 'Errors are saved only on this phone (crash reports)', UI.switch(S.get('crashReports'), (v) => set('crashReports', v), 'Crash reports')),
           li('list', 'View error log', ErrLog.list().length + ' entries', null, () => Nav.go('errlog')),
         ]),
@@ -7825,6 +7852,7 @@ const Ed = (() => {
       b('video', 'Video / Photo', () => E.addMedia(true)),
       b('layers', 'Overlay', () => E.addMedia(false)),
       b('text', 'Text', () => E.addText()),
+      b('smile', 'Sticker', () => (E.stickerSheet ? E.stickerSheet() : E.addText()), 'Emoji'),
       b('music', 'Music', () => E.addAudioFile()),
       b('sfx', 'SFX', () => E.sfxSheet()),
       b('mic', 'Voiceover', () => E.P.voiceover()),
@@ -8786,6 +8814,18 @@ Ed.Timeline = (() => {
       { id: 'fx_vignette', p: { amount: 38, softness: 60 } },
       { id: 'fx_grain', p: { amount: 14, size: 1.2 } },
       { id: 'fx_light_leak', p: { color: 'warm', intensity: 35, speed: 0.4 } } ] },
+    { id: 'manhwa_recap', name: 'Manhwa Recap', desc: 'Slow push-in, film grain, vignette and soft glow — clean recap look.', fx: [
+      { id: 'fx_ins_slow_zoom', p: { strength: 18, direction: 'in', curve: 'smooth' } },
+      { id: 'fx_ins_film', p: { grain: 16, flicker: 10, vignette: 32, speed: 6 } },
+      { id: 'fx_glow', p: { radius: 14, intensity: 35, threshold: 60, tint: '#BFDBFE' } } ] },
+    { id: 'hook_intro', name: 'Hook Intro', desc: 'Punch zoom + flash + zoom pulse so the first seconds hit hard.', fx: [
+      { id: 'fx_zoom_punch', p: { amount: 132, duration: 0.25, trigger: 'once' } },
+      { id: 'fx_flash', p: { color: '#FFFFFF', amount: 85, duration: 0.18, trigger: 'once' } },
+      { id: 'fx_ins_zoom', p: { strength: 16, interval: 0.9, ease: 'punch' } } ] },
+    { id: 'suspense', name: 'Suspense', desc: 'Tremble, slow zoom and vignette for tense anime/manhwa moments.', fx: [
+      { id: 'fx_ins_tremble', p: { intensity: 5, speed: 10, rotation: 0.4 } },
+      { id: 'fx_ins_slow_zoom', p: { strength: 26, direction: 'in', curve: 'linear' } },
+      { id: 'fx_vignette', p: { amount: 55, softness: 40 } } ] },
   ];
   P.motionLab = () => {
     const l = L(); if (!l || !M.isVisual(l)) { UI.toast('Select a video, photo, text or shape layer first.', { type: 'warn' }); return; }
@@ -9158,13 +9198,51 @@ Ed.Timeline = (() => {
       const meta = Media.cached(l.media);
       if (l.type === 'video' && meta && meta.hasAudio === false) body.appendChild(UI.banner('warn', 'mute', 'This video has no audio track.'));
       if (l.curve && !l.curveAudio) body.appendChild(UI.banner('', 'speed', 'Audio is muted on clips with a speed curve. Turn on "Play audio with curve" in Speed → Curve.'));
+      const kfList = h('div', { class: 'col', style: 'gap:6px;margin-top:8px' });
+      const drawKf = () => {
+        kfList.innerHTML = ''; const ks = (l.volKf || []).slice().sort((a, b) => a.t - b.t);
+        if (!ks.length) { kfList.appendChild(h('div', { class: 't-cap muted', text: 'No volume keyframes yet. Move the playhead and tap “Add keyframe here”.' })); return; }
+        const box = h('div', { class: 'chips', style: 'padding:2px 0;flex-wrap:wrap' });
+        ks.forEach((k, i) => box.appendChild(h('button', { class: 'chip' + (Math.abs(E.tl(l) - k.t) < 0.06 ? ' on' : ''), onclick: () => { E.seek(l.start + k.t); volS.refresh(); } }, ic('diamond', 'xs'), k.t.toFixed(2) + 's · ' + Math.round(k.v * 100) + '%')));
+        kfList.appendChild(box);
+        kfList.appendChild(h('div', { class: 'row' }, h('button', { class: 'btn ghost sm', style: 'color:var(--error)', onclick: async () => { if (!(await UI.confirm('Remove volume keyframes?', 'Volume will use the main slider again.', 'Remove', true))) return; E.edit(() => { delete l.volKf; }); drawKf(); volS.refresh(); } }, ic('trash', 'sm'), 'Remove all keyframes')));
+      };
+      const kfNear = (tl) => (l.volKf || []).find(k => Math.abs(k.t - tl) < 0.06);
+      const addKf = () => {
+        const tl = Math.max(0, Math.min(l.dur, E.tl(l)));
+        E.edit(() => {
+          l.volKf = (l.volKf || []).slice();
+          const ex = l.volKf.find(k => Math.abs(k.t - tl) < 0.06);
+          const v = typeof AudioMix !== 'undefined' ? AudioMix.volAt(l, tl) : (l.vol === undefined ? 1 : l.vol);
+          if (ex) ex.v = v; else l.volKf.push({ t: Math.round(tl * 100) / 100, v });
+          l.volKf.sort((a, b) => a.t - b.t);
+        });
+        drawKf(); volS.refresh(); UI.toast('Volume keyframe set at ' + tl.toFixed(2) + 's', { type: 'ok', ms: 1200 });
+      };
+      const volS = bind({
+        name: 'Volume', min: 0, max: 200, unit: '%',
+        get: () => Math.round((typeof AudioMix !== 'undefined' ? AudioMix.volAt(l, E.tl(l)) : (l.vol === undefined ? 1 : l.vol)) * 100),
+        set: (v) => {
+          const val = v / 100, tl = E.tl(l);
+          if ((l.volKf || []).length) {
+            const ex = kfNear(tl);
+            if (ex) ex.v = val; else { l.volKf.push({ t: Math.round(tl * 100) / 100, v: val }); l.volKf.sort((a, b) => a.t - b.t); }
+          } else l.vol = val;
+        },
+      });
+      drawKf();
       body.append(
-        bind({ name: 'Volume', min: 0, max: 200, unit: '%', get: () => Math.round((l.vol === undefined ? 1 : l.vol) * 100), set: (v) => { l.vol = v / 100; } }),
+        volS,
         bind({ name: 'Fade in', min: 0, max: Math.min(5, l.dur / 2), step: 0.1, unit: 's', get: () => l.fadeIn || 0, set: (v) => { l.fadeIn = v; } }),
         bind({ name: 'Fade out', min: 0, max: Math.min(5, l.dur / 2), step: 0.1, unit: 's', get: () => l.fadeOut || 0, set: (v) => { l.fadeOut = v; } }),
-        row('Mute', UI.switch(!!l.muted, (v) => E.edit(() => { l.muted = v; }, { toolbar: true }), 'Mute')));
+        row('Mute', UI.switch(!!l.muted, (v) => E.edit(() => { l.muted = v; }, { toolbar: true }), 'Mute')),
+        row('Auto-duck under voiceover', UI.switch(l.duck !== false, (v) => E.edit(() => { l.duck = v; }), 'Auto-duck')),
+        h('div', { class: 't-cap muted', text: 'When a voiceover layer is playing, this audio automatically drops to about 28% volume and comes back smoothly.' }),
+        h('div', { class: 'row', style: 'margin-top:10px;flex-wrap:wrap' }, h('button', { class: 'btn secondary sm', onclick: addKf }, ic('diamond', 'xs'), 'Add keyframe here')),
+        h('div', { class: 'lbl', style: 'margin-top:8px' }, 'Volume keyframes'), kfList);
     });
   };
+
   P.crop = () => {
     const l = L(); if (!l) return;
     if (!(l.type === 'video' || l.type === 'image' || l.type === 'placeholder')) return;
@@ -9524,7 +9602,26 @@ Ed.Timeline = (() => {
           content.append(UI.field('Highlight colour', UI.colorRow(t.hl || '#2563EB', (v) => E.edit(() => { t.hl = v; if (isCap) groupOf(l).forEach(c => { c.text.hl = v; }); }))), h('div', { style: 'height:12px' }),
             UI.field('Highlight these words (comma separated)', words),
             isCap ? row('Karaoke (spoken words light up)', UI.switch(!!t.karaoke, (v) => E.edit(() => { groupOf(l).forEach(c => { c.text.karaoke = v; if (v) c.text.anim.loop = { id: 'ta_word_highlight' }; }); }), 'Karaoke')) : null);
-        } else if (tab === 'presets') content.appendChild(presetsBlock('text', l, render));
+        } else if (tab === 'presets') {
+          const TPRESETS = [
+            { name: 'Anime Title', apply: (t, S) => { t.font = 'anton'; t.weight = 400; t.size = Math.round(S * 0.11); t.color = '#FBBF24'; t.stroke = { w: Math.round(S * 0.008), color: '#05070C' }; t.box.on = false; t.hl = '#22D3EE'; l.shadow.on = false; } },
+            { name: 'Neon Glow', apply: (t, S) => { t.font = 'poppins'; t.weight = 700; t.size = Math.round(S * 0.085); t.color = '#F8FAFC'; t.stroke = { w: Math.round(S * 0.003), color: '#0EA5E9' }; t.box.on = false; l.shadow = { on: true, color: '#22D3EE', op: 0.95, blur: Math.round(S * 0.03), dist: 0, angle: 0 }; } },
+            { name: 'Bold Outline', apply: (t, S) => { t.font = 'poppins'; t.weight = 700; t.size = Math.round(S * 0.08); t.color = '#FFFFFF'; t.stroke = { w: Math.round(S * 0.012), color: '#05070C' }; t.box.on = false; l.shadow = { on: true, color: '#000000', op: 0.7, blur: Math.round(S * 0.008), dist: Math.round(S * 0.004), angle: 90 }; } },
+            { name: 'Recap Caption', apply: (t, S) => { t.font = 'poppins'; t.weight = 700; t.size = Math.round(S * 0.062); t.color = '#FFFFFF'; t.stroke = { w: Math.round(S * 0.007), color: '#000000' }; t.box.on = false; t.hl = '#22D3EE'; l.shadow = { on: true, color: '#000000', op: 0.7, blur: Math.round(S * 0.008), dist: Math.round(S * 0.004), angle: 90 }; } },
+            { name: 'Clean Quote', apply: (t, S) => { t.font = 'mukta'; t.weight = 700; t.size = Math.round(S * 0.07); t.color = '#F8FAFC'; t.stroke = { w: 0, color: '#000000' }; t.box = { on: false, color: '#0D1420', op: 0.8, pad: Math.round(S * 0.03), r: Math.round(S * 0.02) }; l.shadow = { on: true, color: '#000000', op: 0.75, blur: Math.round(S * 0.018), dist: Math.round(S * 0.006), angle: 90 }; } },
+            { name: 'Comic Pop', apply: (t, S) => { t.font = 'bangers'; t.weight = 400; t.size = Math.round(S * 0.1); t.color = '#FFFFFF'; t.stroke = { w: Math.round(S * 0.011), color: '#05070C' }; t.box.on = false; l.shadow = { on: false, color: '#000', op: 0.6, blur: 14, dist: 10, angle: 135 }; } },
+          ];
+          const wrapP = h('div', { class: 'col', style: 'gap:10px' },
+            h('div', { class: 'lbl' }, 'Built-in styles'),
+            UI.chips(TPRESETS.map(x => ({ value: x.name, label: x.name })), null, (name) => {
+              const pr = TPRESETS.find(x => x.name === name); if (!pr) return;
+              const S = M.shortSide(E.p);
+              E.edit(() => { t.box = t.box || { on: false, color: '#0D1420', op: 1, pad: 16, r: 12 }; l.shadow = l.shadow || { on: false, color: '#000000', op: 0.6, blur: 14, dist: 10, angle: 135 }; pr.apply(t, S); if (isCap) groupOf(l).forEach(c => { if (c !== l) { c.text.font = t.font; c.text.weight = t.weight; c.text.size = t.size; c.text.color = t.color; c.text.stroke = U.clone(t.stroke); if (t.box && t.box.on) c.text.box = U.clone(t.box); c.shadow = U.clone(l.shadow); } }); });
+              UI.toast('Style applied: ' + name, { type: 'ok', ms: 1200 }); render();
+            }, { cls: 'text-presets', style: 'padding:0;flex-wrap:wrap' }),
+            presetsBlock('text', l, render));
+          content.appendChild(wrapP);
+        }
       }
       render();
     }, { nopad: true });
@@ -9943,10 +10040,22 @@ Ed.X = (() => {
     let fps = Cat.FPS.includes(last.fps) ? Math.min(last.fps, Math.max(p.fps, 30)) : p.fps;
     let q = last.q === undefined ? 1 : last.q;
     let ok = null;
-    const resWrap = h('div'), fpsWrap = h('div');
+    const resWrap = h('div'), fpsWrap = h('div'), presetWrap = h('div');
+    const EXPORT_PRESETS = [
+      { id: 'reels', label: 'Reels 1080p', res: 1080, fps: 30, q: 1 },
+      { id: 'shorts', label: 'Shorts 1080p', res: 1080, fps: 30, q: 2 },
+      { id: 'yt4k', label: 'YouTube 4K', res: 2160, fps: 30, q: 2 },
+    ];
     const est = h('div', { class: 'card', style: 'padding:12px 16px;font-size:13px' });
     const warn = h('div', { class: 'col', style: 'gap:0;margin:0 -16px' });
     const renderOpts = () => {
+      // Export presets (Reels / Shorts / YouTube 4K) mirror the manual controls below.
+      const curPre = EXPORT_PRESETS.find(x => x.res === res && x.fps === fps && x.q === q);
+      presetWrap.innerHTML = '';
+      presetWrap.appendChild(UI.chips(EXPORT_PRESETS.map(x => ({ value: x.id, label: x.label })), curPre ? curPre.id : null, (v) => {
+        const pr = EXPORT_PRESETS.find(x => x.id === v); if (!pr) return;
+        res = pr.res; fps = pr.fps; q = pr.q; renderOpts();
+      }, { cls: 'export-presets', style: 'padding:2px 0;flex-wrap:wrap' }));
       resWrap.innerHTML = ''; fpsWrap.innerHTML = '';
       resWrap.appendChild(UI.chips(Cat.RESOLUTIONS.map(r => ({ value: r, label: (r === 2160 ? '4K' : r === 1440 ? '2K' : r + 'p') + (ok && !ok[r + '@' + fps] ? ' ✕' : '') })), res, (v) => { res = v; renderOpts(); }, { style: 'padding:2px 0' }));
       fpsWrap.appendChild(UI.chips(Cat.FPS.map(f => ({ value: f, label: f + ' fps' })), fps, (v) => { fps = v; renderOpts(); }, { style: 'padding:2px 0' }));
@@ -9955,7 +10064,7 @@ Ed.X = (() => {
       est.innerHTML = '';
       U.append(est, [h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Output' }), h('b', { text: `${d.w}×${d.h} · ${fps}fps · MP4` })),
         h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Length' }), h('span', { text: U.dur(M.duration(p)) })),
-        h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Andaazan size' }), h('span', { text: '~' + U.bytes(Exporter.estimateBytes(p, res, fps, q)) })),
+        h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Estimated size' }), h('span', { text: '~' + U.bytes(Exporter.estimateBytes(p, res, fps, q)) })),
         res > S ? h('div', { class: 't-cap muted', text: 'Project ' + S + 'p — exporting above this won\'t add sharpness.' }) : null,
         !supported ? h('div', { class: 'err-text', text: 'This phone\'s encoder doesn\'t support this resolution/fps. Choose a lower one.' }) : null]);
       go.disabled = !supported;
@@ -9976,6 +10085,7 @@ Ed.X = (() => {
     if (slots) warn.appendChild(UI.banner('warn', 'slot', slots + ' slots are empty — a dashed box will appear in the export. Select the slot and tap "Fill slot".'));
     if (missing) warn.appendChild(UI.banner('err', 'alert', missing + ' clips have missing media — they\'ll show "Media missing". Tap Replace.'));
     const body = h('div', { class: 'col', style: 'gap:14px' }, warn,
+      UI.field('Presets', presetWrap),
       UI.field('Resolution', resWrap), UI.field('Frame rate', fpsWrap),
       UI.field('Quality', UI.seg(QN.map((n, i) => ({ value: i, label: n })), q, (v) => { q = v; renderOpts(); })),
       est, frameBtn);
@@ -10046,6 +10156,7 @@ Ed.X = (() => {
         h('button', { class: 'btn secondary block', onclick: () => Shell.shareBlob(result.blob, result.name, Session.p ? Session.p.name : 'Video') }, ic('share'), 'Share (WhatsApp, Instagram…)'),
         h('button', { class: 'btn ghost block', onclick: () => Nav.back() }, ic('edit'), 'Back to editing'),
         h('div', { class: 't-cap muted', style: 'text-align:center', text: U.isApp() ? 'Tip: After saving, the video is in Gallery → Movies/MemiCut.' : 'Tip: After saving, the file is in your Downloads folder.' }))]);
+      try { if (window.NextFeatures && NextFeatures.exportDone) NextFeatures.exportDone(result, Session.p); } catch (e) { }
     }
     return {
       el,
@@ -10103,6 +10214,7 @@ Ed.X = (() => {
       } catch (e) { }
     }
     if (CONFIG.UPDATE_URL && Date.now() - (Settings.get('lastUpdateCheck') || 0) > 864e5) setTimeout(() => window.CreaUpdate && window.CreaUpdate.check(false), 4000);
+    if (window.NextFeatures) setTimeout(() => NextFeatures.boot(), 2500);
   } catch (e) {
     console.error(e);
     hideSplash();
