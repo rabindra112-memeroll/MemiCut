@@ -1,0 +1,16 @@
+{
+  "name": "MemiCut — Video Editor",
+  "short_name": "MemiCut",
+  "description": "Offline, lag-free video editor for anime and manhwa recaps — templates, effects, LUTs, AI tools and community presets.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05070C",
+  "theme_color": "#05070C",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,237 @@
+App language	App ki bhasha
+Interface language — English or Hinglish	App ki bhasha — English ya Hinglish
+Choose your app language	Apni app bhasha chuno
+Use English or Hinglish. You can change this anytime in Settings.	English ya Hinglish me use karo. Ise kabhi bhi Settings se badal sakte ho.
+Full interface in English	Poora app English me
+English letters, Hindi-style wording	English letters me aasan Hindi style
+Simple: fewer buttons, fast edits. Pro: keyframes, blending, curves — the works. Motion: everything plus Motion Lab.	Simple: kam buttons, jaldi edit. Pro: keyframes, blending, curves — sab kuch. Motion: Pro ka sab kuch aur Motion Lab combos.
+Everything in Pro plus Motion Lab combos and 16-effect stacks	Pro ka sab kuch, plus Motion Lab combos aur 16 effects tak
+Advanced features stay in this project — Simple mode only hides their buttons. Switch to Pro or Motion to show them again.	Advanced features project me rahenge — Simple mode sirf unke buttons chhupata hai. Pro ya Motion me switch karke wapas dikhao.
+Saved ✓ — Idea Finder & Captions ready	Saved ✓ — Idea Finder aur Captions ready
+Idea Finder & Captions ready	Idea Finder aur Captions ready
+I changed my mind	Mera mann badal gaya
+Motion Lab	Motion Lab
+Open Effects	Effects kholo
+Clear effects	Effects hatao
+Apply combo	Combo lagao
+Combo applied	Combo lag gaya
+Max per layer: 	Ek layer pe max: 
+effects	effects
+Welcome to MemiCut	MemiCut me swagat hai
+Your key is saved only on this phone. Your script/audio goes straight to Google Gemini — MemiCut never receives it.	Aapki key sirf isi phone me save hoti hai. Aapki script/audio seedha Google Gemini ko jaati hai — MemiCut ke paas kuch nahi aata.
+Choose a .crea file shared from MemiCut.	MemiCut se share ki hui .crea file chuno.
+How to use MemiCut	MemiCut kaise use karein
+Your videos and photos stay only on your phone. MemiCut doesn't use an account, login or tracking. Idea Finder and Captions run online through Google Gemini using your own key.	Aapke videos aur photos sirf aapke phone me rehte hain. MemiCut koi account, login ya tracking use nahi karta. Idea Finder aur Captions online Google Gemini (aapki key) se chalte hain.
+Cache cleared	Cache saaf ho gaya
+Community library	Community library
+Official sounds, effects, filters & LUTs	Official sounds, effects, filters aur LUTs
+ · synced 	 · synced 
+Admin panel	Admin panel
+Admin sign in	Admin sign in
+Signed in as admin — review & publish	Admin signed in — review aur publish karo
+Review submissions and publish official content	Submissions check karo aur official content publish karo
+Official sounds, effects, filters and LUTs	Official sounds, effects, filters aur LUTs
+Quick start guide	Quick start guide
+Replay the intro and mode tips	Intro aur mode tips dobara dekho
+Video editing guides	Video editing guides
+Official sounds, effects and filters — synced for every MemiCut creator.	Official sounds, effects aur filters — har MemiCut creator ke liye sync.
+All	Sab
+My submissions	Meri submissions
+No official content here yet. Admin drops and approved submissions will appear here.	Abhi yahan koi official content nahi. Admin drops aur approved submissions yahan dikhenge.
+Could not load the community library. Tap refresh to try again.	Community library load nahi hui. Refresh dabake dobara try karo.
+You are offline. Connect to load the official library.	Offline ho. Official library load karne ke liye net on karo.
+Sync now	Ab sync karo
+Unpublish	Unpublish karo
+Unpublish this item?	Item unpublish karein?
+ will disappear from pickers after the next sync. Existing projects keep working.	 next sync ke baad pickers se hat jayega. Purane projects chalte rahenge.
+Unpublished	Unpublish ho gaya
+Delete permanently?	Hamesha ke liye delete karein?
+ and its stored file will be removed for everyone.	 aur uski stored file sabke liye delete ho jayegi.
+Deleted	Delete ho gaya
+Submitted for review	Review ke liye submit ho gaya
+Loading your submissions…	Tumhari submissions load ho rahi hain…
+Connect to the internet to refresh your submissions. Local items are below.	Submissions refresh karne ke liye net on karo. Local items neeche hain.
+Nothing submitted yet. Submit a local sound, effect preset, colour preset or LUT from below.	Abhi kuch submit nahi kiya. Neeche se local sound, effect preset, colour preset ya LUT submit karo.
+No private sounds yet. Add sounds from the editor (Add → SFX → Import) or the audio sheet.	Abhi koi private sound nahi. Editor me Add → SFX → Import se sound add karo.
+Private on this phone	Is phone pe private
+Pending review	Review pending
+Not approved	Approve nahi hua
+Submit	Submit
+Submit for review	Review ke liye submit karo
+Delete	Delete
+My sounds	Mere sounds
+My effect presets	Mere effect presets
+My colour presets	Mere colour presets
+My LUTs	Mere LUTs
+Import .cube	.cube import karo
+No private effect presets yet. Save a stack in Effects → Presets.	Abhi koi private effect preset nahi. Effects → Presets me stack save karo.
+No private colour presets yet. Save one in Adjust → Colour presets.	Abhi koi private colour preset nahi. Adjust → Colour presets me save karo.
+No private LUTs yet. Import a .cube LUT from Filters in the editor or below.	Abhi koi private LUT nahi. Editor ke Filters ya neeche se .cube LUT import karo.
+Private items live only on this phone. Approved submissions become Official for every user after sync; rejected items stay private.	Private items sirf isi phone pe rehte hain. Approved submissions sync ke baad sabke liye Official ban jaati hain; rejected items private rehti hain.
+LUT added: 	LUT add ho gaya: 
+Colour preset	Colour preset
+Colour grade preset	Colour grade preset
+Effect preset	Effect preset
+Review submissions, approve content for everyone, publish official audio, effects, filters and LUTs.	Submissions review karo, sabke liye content approve karo, official audio, effects, filters aur LUTs publish karo.
+Use the Supabase admin account. Only profiles with the admin role can enter.	Supabase admin account use karo. Sirf admin role wale profiles andar aa sakte hain.
+Admin email	Admin email
+Password	Password
+Sign in as admin	Admin sign in karo
+Enter the admin email and password.	Admin email aur password daalo.
+Signing in…	Sign in ho raha hai…
+Incorrect email or password.	Email ya password galat hai.
+This account is not an admin.	Ye account admin nahi hai.
+Your password is sent only to Supabase Auth. It is never stored — only the short-lived admin session stays on this device. Nothing here uses or exposes a service_role key.	Password sirf Supabase Auth ko jaata hai. Ye save nahi hota — sirf short-lived admin session is device pe rehta hai. Yahan service_role key use ya expose nahi hoti.
+Signed in as 	Signed in as 
+ pending review	 pending review
+Sign out	Sign out karo
+Admin signed in	Admin signed in
+Pending submissions	Pending submissions
+Loading pending submissions…	Pending submissions load ho rahi hain…
+All caught up — no pending submissions.	Sab clear — koi pending submission nahi.
+Publish official content	Official content publish karo
+Sound effect	Sound effect
+Official SFX · up to 8 MB	Official SFX · 8 MB tak
+Music / BGM	Music / BGM
+Official loop or track · up to 8 MB	Official loop ya track · 8 MB tak
+Combo of built-in effects	Built-in effects ka combo
+Colour filter	Colour filter
+LUT filter	LUT filter
+3D .cube LUT · up to 2 MB	3D .cube LUT · 2 MB tak
+Official drops are public after publishing. To publish an exact effect stack you saved in the editor, use “Publish official” in Effects → Presets (admin only).	Publish karte hi official drops public ho jaate hain. Editor me save kiya exact effect stack publish karne ke liye Effects → Presets me "Publish official" use karo (sirf admin).
+Preview	Preview
+Approve	Approve
+Approving…	Approve ho raha hai…
+Reject	Reject
+Reject submission	Submission reject karo
+Optional reason shown to the creator. Their local item stays private on their phone.	Optional reason jo creator ko dikhega. Unka local item unke phone pe private rehta hai.
+Rejected — stays private for the creator	Reject ho gaya — creator ke paas private rahega
+Delete submission?	Submission delete karein?
+The row and its uploaded file will be removed permanently.	Row aur uploaded file hamesha ke liye delete ho jayegi.
+Reason: 	Reason: 
+Add official SFX	Official SFX add karo
+Add official music	Official music add karo
+Add official LUT	Official LUT add karo
+Add official effect preset	Official effect preset add karo
+Add official colour filter	Official colour filter add karo
+Choose audio file	Audio file chuno
+Choose .cube LUT	.cube LUT chuno
+No file chosen	Koi file nahi chuni
+Publish official SFX	Official SFX publish karo
+Publish official music	Official music publish karo
+Publish official LUT	Official LUT publish karo
+Publish official preset	Official preset publish karo
+Publish official filter	Official filter publish karo
+Title is required.	Title zaroori hai.
+Title	Title
+Description	Description
+Tags	Tags
+Publishing…	Publish ho raha hai…
+Published — live in the official library	Publish ho gaya — official library me live hai
+LUT published — live in Filters for everyone	LUT publish ho gaya — sabke Filters me live hai
+Effect preset published	Effect preset publish ho gaya
+Filter published — live in Filters for everyone	Filter publish ho gaya — sabke Filters me live hai
+Official audio	Official audio
+No official sounds yet.	Abhi koi official sound nahi.
+Saved to this phone — pick it from Add → SFX	Is phone pe save ho gaya — Add → SFX se chuno
+Official audio is downloaded once, then works offline in your projects.	Official audio ek baar download hota hai, phir aapke projects me offline chalta hai.
+One-tap effect combos for this layer. Motion mode allows up to 16 effects per layer. Existing effects with the same name are updated in place.	Is layer ke liye one-tap effect combos. Motion mode me ek layer pe 16 effects tak. Same naam wale existing effects update ho jaate hain.
+Punch zoom, RGB split and a sharp shake — classic anime recap hit.	Punch zoom, RGB split aur sharp shake — classic anime recap hit.
+Zoom pulse + cyan glow + white flash locked to beats.	Zoom pulse + cyan glow + white flash beats pe locked.
+Tape scanlines, wobble, colour bleed, grain and dark edges.	Tape scanlines, wobble, colour bleed, grain aur dark edges.
+Soft glow, gentle blur and smooth fade in/out.	Soft glow, halka blur aur smooth fade in/out.
+Digital glitch, RGB offset and constant camera shake.	Digital glitch, RGB offset aur constant camera shake.
+Fade, vignette, fine grain and a subtle warm light leak.	Fade, vignette, fine grain aur halka warm light leak.
+Official presets	Official presets
+Apply combo	Combo lagao
+Motion combo applied: 	Motion combo lag gaya: 
+Select a video, photo, text or shape layer first.	Pehle video, photo, text ya shape layer select karo.
+Switch to Motion mode to use Motion Lab.	Motion Lab ke liye Motion mode on karo.
+Layer is at its effect limit	Layer apni effect limit pe hai
+No effects to clear.	Hatane ke liye koi effect nahi.
+Clear all effects?	Saare effects hatao?
+Every effect on this layer will be removed.	Is layer ke saare effects hat jayenge.
+Effects cleared	Effects clear ho gaye
+No official presets yet. Check the Community library after admin drops.	Abhi koi official preset nahi. Admin drops ke baad Community library check karo.
+Music from phone	Phone se music
+Official library & sound effects	Official library aur sound effects
+Built-in SFX, official drops and your own sounds	Built-in SFX, official drops aur aapke sounds
+Sounds & official audio	Sounds aur official audio
+Built-in SFX	Built-in SFX
+Official sounds	Official sounds
+No official sounds yet. Admin drops and approved submissions appear here.	Abhi koi official sound nahi. Admin drops aur approved submissions yahan dikhte hain.
+Connect to the internet to load official sounds.	Official sounds load karne ke liye net on karo.
+Import short sounds (up to 60 sec). You can submit a private sound for review (30 sec / 1 MB max).	Short sounds import karo (60 sec tak). Private sound review ke liye submit kar sakte ho (30 sec / 1 MB tak).
+Adding…	Add ho raha hai…
+Import .cube LUT	.cube LUT import karo
+LUT added to My LUTs — submit it from Settings → Community	LUT My LUTs me add ho gaya — Settings → Community se submit karo
+Official LUT	Official LUT
+My LUT	Mera LUT
+Pick a filter or LUT first.	Pehle filter ya LUT chuno.
+Apply to all main clips	Saare main clips pe lagao
+Official filters and LUTs sync from Community. Imported LUTs stay private until an admin approves them.	Official filters aur LUTs Community se sync hote hain. Imported LUTs admin approve karne tak private rehte hain.
+Save current effect stack	Effect stack save karo
+Save current look	Current look save karo
+Save current text style	Current text style save karo
+Official effect presets	Official effect presets
+No official effect presets yet. Save a stack and submit it — approved presets appear here for everyone.	Abhi koi official effect preset nahi. Stack save karke submit karo — approved presets yahan sabko dikhenge.
+This preset is already pending review.	Ye preset pehle se review pending hai.
+Publish official	Publish official
+Published as official	Official publish ho gaya
+Publish failed.	Publish fail hua.
+No official content here yet.	Abhi yahan official content nahi.
+No official content yet.	Abhi koi official content nahi.
+Glowing neon text over a dark clip.	Dark clip pe glowing neon text.
+Go back	Wapas jao
+Auto again	Auto dobara
+When it runs	Kab chale
+On beats	Beats pe
+At intervals	Interval pe
+ BPM · beat lines on timeline	 BPM · timeline pe peeli lines
+Stop export	Rok do
+Back to editing	Editing pe wapas
+On this phone, 	Is phone pe 
+Stop export?	Export rok dein?
+Community & Admin	Community aur Admin
+This file is from a newer MemiCut version. Update the app.	Ye file naye MemiCut version ki hai. App update karo.
+<div style="padding:32px;text-align:center"><h2>MemiCut didn't start</h2><p style="color:#B7C4D9">Close and reopen the app. If it still doesn't work, update Chrome / Android System WebView.</p></div>	<div style="padding:32px;text-align:center"><h2>MemiCut start nahi hua</h2><p style="color:#B7C4D9">App ko band karke dobara kholo. Agar phir bhi na chale to Chrome / Android System WebView update karo.</p></div>
+Paste AQ.… or AIza… key	AQ.… ya AIza… key paste karo
+Google rejected this key type. Create a fresh auth key in AI Studio and paste the full key.	Google ne is key type ko reject kiya. AI Studio me nayi auth key banao aur poori key paste karo.
+Pinch to rotate	Pinch se rotate karo
+Off keeps pinch zoom straight like InShot; use the rotate handle to tilt	Off rakho to pinch zoom InShot ki tarah sidha rehta hai; tilt ke liye rotate handle use karo
+Builds lightweight proxy copies for short 4K/high-fps clips in the background. Long videos use the originals directly. Export always uses originals.	Chhote 4K/high-fps clips ki halki proxy copy background me banti hai. Lambi videos seedha original se chalti hain. Export hamesha original se hota hai.
+Signed in as admin	Admin signed in
+ pending review	 pending review
+Crop applied	Crop lag gaya
+Loading frame…	Frame load ho raha hai…
+Rotated 90°	90° rotate ho gaya
+Rotate 90°	90° Rotate
+Tap an effect to add it — its adjustment controls open straight away.	Effect pe tap karo — uske adjust controls turant khul jayenge.
+Switch to Pro or Motion for 30+ effects including InShot Picks, glitch, chroma key and shape mask.	Pro ya Motion me 30+ effects milenge — InShot Picks, glitch, chroma key aur shape mask bhi.
+InShot Picks	InShot Picks
+Cover frame	Frame cover karo
+Bounce back	Wapas bounce
+Both	Dono
+Rhythmic zoom pulse — Strength & Interval controls	Rhythmic zoom pulse — Strength aur Interval controls
+Slow continuous Ken Burns zoom	Slow continuous Ken Burns zoom
+Jump-in zoom that holds, with optional bounce back	Jump-in zoom jo hold karta hai, chahe to wapas bounce
+Zoom-out pulse while keeping the frame filled	Zoom-out pulse, frame hamesha bhara rehta hai
+Blur-to-focus pulse on an interval	Interval pe blur se focus pulse
+Handheld camera sway, auto-covered so no black edges	Handheld camera sway, auto-cover se koi black edge nahi
+Fine high-speed tremor	Fine high-speed kaanp
+Periodic glitch burst with a zoom kick	Interval pe glitch burst aur zoom kick
+Glitch bursts on an interval	Interval pe glitch bursts
+Roll the frame (pulse or continuous spin) with auto-cover	Frame ko roll karo (pulse ya continuous spin), auto-cover ke saath
+Rapid light flashes	Tez light flashes
+Wavy zoom and sway	Wavy zoom aur sway
+Periodic horizontal flip	Interval pe horizontal flip
+Fast multi-step zoom rhythm	Fast multi-step zoom rhythm
+Orbiting sway with gentle rotation — stays full-frame	Orbit sway aur halka rotation — frame bhara rehta hai
+Circular orbit plus spin wave	Circular orbit aur spin wave
+Side-to-side push with auto-cover	Side-to-side push, auto-cover ke saath
+Rapid flutter waves	Tez flutter waves
+Thumping bass scale pulses	Thumping bass scale pulses
+Quick zoom jump with lift	Quick zoom jump aur lift
+Film grain, flicker and vignette combo	Film grain, flicker aur vignette combo
+Auto-cover: no black edges	Auto-cover: koi black edge nahi
+On = two-finger pinch zooms and rotates like InShot; the layer stays where you leave it	On = do ungli se pinch zoom aur rotate InShot ki tarah hota hai; layer wahin rukta hai jahan chhodte ho

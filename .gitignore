@@ -1,0 +1,17 @@
+# Private / local only — never commit
+supabase-setup.sql
+.env
+.env.*
+secrets.*
+*.jks
+*.keystore
+key.properties
+local.properties
+*.log
+
+# Tooling / builds
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+qa/

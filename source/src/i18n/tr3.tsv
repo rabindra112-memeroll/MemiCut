@@ -1,0 +1,232 @@
+Naya project kis mode me khule	Mode for new projects
+Safe zone (naye projects)	Safe zone (new projects)
+Snap aur buttons pe halka vibration	Light vibration on snaps and buttons
+Kam animation	Reduce motion
+Screen transitions band	Turn off screen transitions
+Bade/4K videos ki halki copy (proxy) bana ke preview smooth chalata hai. Export hamesha original se.	Creates lightweight proxy copies of large/4K videos so preview stays smooth. Export always uses the originals.
+Purane phones pe preview aur fast	Faster preview on older phones
+Auto = phone ki RAM dekh ke (	Auto = based on phone RAM (
+Smooth Mode files saaf karo	Clean Smooth Mode files
+Proxies dobara ban jayengi jab zaroorat hogi	Proxies will be rebuilt when needed
+Proxy files hata di	Proxy files removed
+Free key add karo (2 minute)	Add a free key (2 minutes)
+Default "gemini-flash-latest" hamesha latest Flash model use karta hai.	Default "gemini-flash-latest" always uses the latest Flash model.
+Aaj ka use	Today's usage
+Script aur audio sirf Google Gemini ko jaate hain. Videos kabhi upload nahi hote. Account/login nahi.	Only scripts and audio go to Google Gemini. Videos are never uploaded. No account or login needed.
+Pata nahi chal paya	Couldn't determine
+Unused media hatao	Remove unused media
+Jo clips kisi project me nahi hain	Clips that aren't used in any project
+Saaf ho raha hai	Cleaning up
+Unused media hata di	Unused media removed
+Cache saaf karo	Clear cache
+Thumbnails, waveforms (dobara ban jayenge)	Thumbnails and waveforms (they'll be rebuilt)
+Koi nahi	None
+Fonts hata diye (restart ke baad)	Fonts removed (after restart)
+Hatao	Remove
+Storage protect karo	Protect storage
+Phone low storage pe app data delete na kare	Stop the phone deleting app data when storage is low
+Is phone pe ye option nahi mila	This option isn't available on this phone
+Crea Motion kaise use karein	How to use MemiCut
+Intro dobara dekho	Replay intro
+Update check karo	Check for updates
+Errors sirf is phone me save hote hain (crash reports)	Errors are saved only on this phone (crash reports)
+Error log dekho	View error log
+Update check ke liye net chahiye	Internet is needed to check for updates
+Naya version: 	New version: 
+Naye features aur fixes.	New features and fixes.
+Update karo	Update
+Aap latest version pe ho ✓	You're on the latest version ✓
+Update check nahi hua	Update check failed
+Google — on-device AI engine	Google — on-device AI engine
+Offline, lag-free video editor — creators ke liye.	Offline, lag-free video editor for creators.
+Aapke videos aur photos sirf aapke phone me rehte hain. Crea Motion koi account, login ya tracking use nahi karta. Idea Finder aur Captions online Google Gemini (aapki key) se chalte hain.	Your videos and photos stay only on your phone. MemiCut doesn't use an account, login or tracking. Idea Finder and Captions run online through Google Gemini using your own key.
+Koi error nahi. Sab badhiya chal raha hai!	No errors. Everything is running smoothly!
+Log saaf karo	Clear log
+Crea Motion me swagat hai	Welcome to MemiCut
+Offline, lag-free video editor — Alight Motion jaisa simple. Net ke bina bhi poora editing.	Offline, lag-free video editor — as simple as Alight Motion. Full editing even without internet.
+20 ready templates, 20 effects, 8 transitions, text animations, speed curves aur beat sync.	20 ready templates, 20 effects, 8 transitions, text animations, speed curves and beat sync.
+AI tools creators ke liye	AI tools for creators
+Idea Finder: script paste karo, edit ideas pao. Auto Captions, BG Remover aur Upscaler bhi.	Idea Finder: paste a script, get edit ideas. Auto Captions, BG Remover and Upscaler too.
+Kaise edit karoge?	How do you want to edit?
+Baad me Settings ya editor me kabhi bhi badal sakte ho.	You can switch anytime in Settings or the editor.
+Kam buttons, jaldi edit — naye editors ke liye	Fewer buttons, fast edits — for new editors
+Keyframes, blending, curves — sab kuch	Keyframes, blending, curves — the works
+Aage	Next
+Shuru karo	Get started
+Storage full hai — project save nahi hua. Space khali karo.	Storage is full — project not saved. Free up some space.
+Save nahi hua: 	Save failed: 
+ items add hue	 items added
+ item add hua	 item added
+Split ke liye playhead clip ke andar rakho	Place the playhead inside the clip to split
+Duplicate ban gaya	Duplicate created
+Caption delete karo	Delete caption
+Sirf ye caption ya is group ke saare 	Just this caption or all 
+Sirf ye	Just this
+Saare	All
+ captions delete hue	 captions deleted
+Replace ho gaya	Replaced
+Clip slot se chhota tha — slot chhota ho gaya.	The clip was shorter than the slot — the slot was shortened.
+Clip ko fit karne ke liye slow kiya.	Clip was slowed down to fit.
+Layer dikh rahi hai	Layer shown
+Layer lock ho gayi	Layer locked
+Sabse aage	Bring to front
+Ek aage	Move forward
+Ek peeche	Move backward
+Sabse peeche	Send to back
+Keyframe add hua	Keyframe added
+Keyframe hata diya	Keyframe removed
+Add karo	Add
+Audio add karo	Add audio
+Phone se gaana ya audio file	Song or audio file from your phone
+12 built-in SFX + aapke sounds	12 built-in SFX + your sounds
+Apni awaaz record karo	Record your own voice
+Sounds taiyaar ho rahe hain…	Preparing sounds…
+SFX nahi bane: 	Couldn't prepare SFX: 
+Sound add ho gaya	Sound added
+Apne short sounds (60 sec tak) import karo — wo yahan save rahenge.	Import your short sounds (up to 60 sec) — they stay saved here.
+ captions add hue	 captions added
+Purane captions?	Existing captions?
+Project me pehle se 	This project already has 
+ auto captions hain. Unhe replace karein?	 auto captions. Replace them?
+Dono rakho	Keep both
+Pro features project me rahenge — Simple me bas unke buttons chhup jaate hain.	Advanced features stay in this project — Simple mode only hides their buttons. Switch to Pro or Motion to show them again.
+Project nahi mila	Project not found
+Ye project delete ho chuka hai ya kharab hai.	This project was deleted or is damaged.
+Smooth Mode taiyaar ho raha hai… 	Smooth Mode preparing… 
+Neeche + dabao aur video ya photo add karo	Tap + below and add a video or photo
+Smooth Mode taiyaar ho raha hai	Smooth Mode preparing
+Is clip ki media nahi mili — "Replace" dabake dobara chuno.	Media for this clip is missing — tap "Replace" to choose it again.
+Panel load nahi hua: 	Panel failed to load: 
+Pehle koi keyframe nahi	No earlier keyframe
+Aage koi keyframe nahi	No later keyframe
+Preset ka naam	Preset name
+Preset save ho gaya	Preset saved
+Abhi wala style preset banao	Save current style as preset
+Koi preset nahi. Save karo ya .crea preset import karo.	No presets yet. Save one or import a .crea preset.
+Preset laga diya	Preset applied
+Yahan ungli ghuma ke layer move karo	Drag here to move the layer
+Anchor = rotate/scale ka center. Layer apni jagah pe rahegi.	Anchor = centre for rotate/scale. The layer stays in place.
+Har	Every
+Hamesha	Always
+Ek baar	Once
+Ek layer pe max 	Max per layer: 
+Abhi koi effect nahi. Upar se category chuno aur tap karke add karo.	No effects yet. Pick a category above and tap an effect to add it.
+Aur 14 effects (glitch, chroma key, mask…) Pro mode me milenge.	14 more effects (glitch, chroma key, mask…) are available in Pro and Motion modes.
+Project me beats nahi hain. 	No beats in this project. 
+Beats detect karo	Detect beats
+ clips pe laga diya	 clips updated
+Saare main clips pe lagao	Apply to all main clips
+Is clip pe speed curve lagi hai. Normal speed set karoge to curve hat jayegi.	This clip has a speed curve. Setting normal speed will remove the curve.
+Pitch same rakho (awaaz patli/moti na ho)	Keep pitch the same (no chipmunk/deep voice)
+Points ko upar-neeche kheecho. Khali jagah double-tap = naya point. Point pe long-press = delete.	Drag points up/down. Double-tap empty space = new point. Long-press a point = delete.
+Curve ke saath awaaz chalao	Play audio with curve
+Preset chuno — Montage, Hero, Bullet… phir points adjust karo.	Pick a preset — Montage, Hero, Bullet… then fine-tune the points.
+Is video me awaaz (audio track) nahi hai.	This video has no audio track.
+Speed curve wale clip ki awaaz band rehti hai. Speed → Curve me "awaaz chalao" on karo.	Audio is muted on clips with a speed curve. Turn on "Play audio with curve" in Speed → Curve.
+Fill = poori screen bhar do (thoda cut). Fit = poora dikhao (side me khali). Stretch = kheench do.	Fill = fill the screen (slight crop). Fit = show everything (empty sides). Stretch = stretch to fit.
+Saare clips pe laga diya	Applied to all clips
+Saare clips pe lagao	Apply to all clips
+Text likho	Enter text
+Hindi (देवनागरी), Hinglish ya English — sab chalega. Nayi line ke liye Enter.	Hindi (Devanagari), Hinglish or English — all supported. Press Enter for a new line.
+Is font me Hindi letters nahi hain — Hindi ke liye Mukta/Poppins/Hindi group use karo.	This font doesn't include Hindi letters — use Mukta/Poppins or the Hindi group for Hindi.
+Is font ko ek baar download karna hai — net on karo.	This font needs a one-time download — turn on internet.
+Font download nahi hua. Net check karo.	Font download failed. Check your connection.
+ · हिंदी	 · Hindi
+Tap = download (ek baar, phir offline)	Tap = download (once, then offline)
+jaise: paisa, secret	e.g. money, secret
+Ye words highlight karo (comma se alag)	Highlight these words (comma separated)
+Karaoke (bole hue words rang jaayein)	Karaoke (spoken words light up)
+Caption group ke saare captions pe lagega.	Applies to every caption in the group.
+Kisi ek caption ka text badalne ke liye usse select karke "Edit" dabao.	To change one caption's text, select it and tap "Edit".
+Screen/Add = roshni (light leaks, fire). Multiply = andhera. Overlay = contrast mix.	Screen/Add = light (light leaks, fire). Multiply = dark. Overlay = contrast mix.
+Abhi koi keyframe nahi. Move/Opacity/Effects me ◆ dabao — us time pe value yaad rahegi.	No keyframes yet. Tap ◆ in Move/Opacity/Effects — the value is remembered at that time.
+Easing badalne ke liye kisi keyframe pe jao (upar chip tap karo).	Jump to a keyframe (tap a chip above) to change its easing.
+Easing (is keyframe se agle tak)	Easing (from this keyframe to the next)
+Ye keyframe hatao	Remove this keyframe
+Saare keyframes hatayein?	Remove all keyframes?
+Layer apni abhi wali position pe ruk jayegi.	The layer will stay at its current position.
+Saare hatao	Remove all
+Size badal gaya: 	Size changed: 
+Apna template banao, share karo	Make your own template and share it
+Media ke saath — dusre phone pe edit karo	With media included — edit on another phone
+Copy ban gayi: 	Copy created: 
+Template save ho gaya — Templates → Mine me milega	Template saved — find it in Templates → Mine
+Clips ko khali slots bana do	Turn clips into empty slots
+Clips ko slots bana do	Turn clips into slots
+Slots on = dusre log apni clips daal ke use kar sakte hain (share karne ke liye best, size chhota).	Slots on = others can add their own clips and use it (best for sharing, smaller size).
+Laal area me app ke buttons/caption aate hain — wahan zaroori text mat rakho. Ye export me nahi dikhta.	The highlighted area is covered by app buttons/captions — keep important text out of it. It isn't shown in exports.
+Playhead pe marker lagao	Add marker at playhead
+Markers se beat ya important moments yaad rakho. Clips inpe snap hote hain.	Use markers to remember beats or important moments. Clips snap to them.
+Naam	Name
+Yahan jao	Go here
+Beat sync ke liye pehle music add karo.	Add music first for beat sync.
+Music add karo	Add music
+Kaunsa audio	Which audio
+Kam beats	Fewer beats
+Zyada	More
+ beats mili	 beats found
+Beats dhundh raha hai… 0%	Finding beats… 0%
+Beats dhundh raha hai… 	Finding beats… 
+Beats nahi mili — sensitivity badhao	No beats found — increase sensitivity
+Beat detect nahi hui: 	Beat detection failed: 
+Dobara detect karo	Detect again
+Main clips ko beats pe cut karo	Cut main clips on beats
+Beats pe Zoom Punch lagao	Add Zoom Punch on beats
+Beats hatao	Remove beats
+Main track me clips aur kam se kam 2 beats chahiye	Main track needs clips and at least 2 beats
+ clips beats pe set ho gaye	 clips aligned to beats
+Clips pehle se beats pe hain	Clips are already aligned to beats
+ clips pe beat effect laga	 clips got the beat effect
+Recording support nahi hai	Recording isn't supported
+Is phone/browser me mic recording nahi chal rahi.	Mic recording doesn't work in this phone/browser.
+Playhead se recording shuru hogi. Video saath me chalega.	Recording starts at the playhead. Video plays along.
+Project ki awaaz bhi sunao (headphones ke saath)	Play project audio too (use headphones)
+Mic permission chahiye	Microphone permission needed
+Voiceover record karne ke liye phone mic ki permission maangega. Awaaz sirf aapke phone me save hoti hai.	The phone will ask for microphone permission to record the voiceover. Audio is saved only on your phone.
+Abhi nahi	Not now
+Theek hai	OK
+Mic nahi mila	Microphone unavailable
+Mic permission nahi mili. Phone ki settings me is app ko mic allow karo.	Microphone permission denied. Allow mic access for this app in phone settings.
+Mic start nahi hua: 	Microphone didn't start: 
+Recording… rokne ke liye dabao	Recording… tap to stop
+Playhead se recording shuru hogi.	Recording starts from the playhead.
+Recording bahut chhoti thi	Recording was too short
+Voiceover add ho gaya	Voiceover added
+Voiceover save nahi hua	Voiceover wasn't saved
+Project khali hai — pehle video, photo ya text add karo.	This project is empty — add a video, photo or text first.
+Export support nahi hai	Export isn't supported
+Is phone ke browser/WebView me video encoder nahi mila. Chrome (ya Android System WebView) update karo.	No video encoder found in this phone's browser/WebView. Update Chrome (or Android System WebView).
+p ka hai — isse upar export me sharpness nahi badhegi.	p — exporting above this won't add sharpness.
+Ye resolution/fps is phone ka encoder support nahi karta. Kam chuno.	This phone's encoder doesn't support this resolution/fps. Choose a lower one.
+Frame gallery me save ho gaya (Pictures/MemiCut)	Frame saved to gallery (Pictures/MemiCut)
+Frame PNG save ho gaya	Frame PNG saved
+Frame save nahi hua: 	Couldn't save frame: 
+Sirf ye frame (PNG) save karo	Save just this frame (PNG)
+ slot khali hain — export me dashed box dikhega. Slot select karke "Fill slot" dabao.	 slots are empty — a dashed box will appear in the export. Select the slot and tap "Fill slot".
+ clip ki media missing hai — wahan "Media missing" dikhega. Replace karo.	 clips have missing media — they'll show "Media missing". Tap Replace.
+Screen on rakho aur app band/minimize mat karo — warna export ruk jayega.	Keep the screen on and don't close/minimize the app — export will stop.
+Abhi tak ka kaam save nahi hoga.	Work done so far won't be saved.
+Audio mix ho raha hai…	Mixing audio…
+Video ban raha hai…	Rendering video…
+Bacha hua time ~	Time left ~
+Export cancel ho gaya	Export cancelled
+Export fail hua	Export failed
+p export nahi ho paya. 	p export didn't work. 
+p pe try karein?	p instead?
+p try karo	Try p
+Kuch gadbad ho gayi.	Something went wrong.
+ me bana	 to build
+Video gallery me save ho gaya (Movies/MemiCut)	Video saved to gallery (Movies/MemiCut)
+Video save ho raha hai: 	Saving video: 
+Phone me save karo	Save to phone
+Tip: Save ke baad video Gallery → Movies/MemiCut me milega.	Tip: After saving, the video is in Gallery → Movies/MemiCut.
+Tip: Save karne ke baad file Downloads folder me milegi.	Tip: After saving, the file is in your Downloads folder.
+Storage full hai! Purane projects ya unused media hatao (Settings → Storage).	Storage is full! Delete old projects or unused media (Settings → Storage).
+Unsaved changes mile	Unsaved changes found
+" me pichli baar ke kuch changes save nahi hue the (app achanak band hua tha). Wapas laayein?	" had unsaved changes from last time (the app closed unexpectedly). Restore them?
+Nahi	No
+Recover karo	Recover
+Changes wapas aa gaye	Changes restored
+Recover nahi hua	Recovery failed
+<div style="padding:32px;text-align:center"><h2>Crea Motion start nahi hua</h2><p style="color:#B7C4D9">App ko band karke dobara kholo. Agar phir bhi na chale to Chrome / Android System WebView update karo.</p></div>	<div style="padding:32px;text-align:center"><h2>MemiCut didn't start</h2><p style="color:#B7C4D9">Close and reopen the app. If it still doesn't work, update Chrome / Android System WebView.</p></div>
+Offline ho — editing chalti rahegi	You're offline — editing will keep working

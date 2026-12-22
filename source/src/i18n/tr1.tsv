@@ -1,0 +1,119 @@
+Kuch likho, khali nahi chalega.	Please enter something — this can't be empty.
+Ye file type support nahi hai.	This file type isn't supported.
+Ye video format support nahi hai. MP4 try karo.	This video format isn't supported. Try MP4.
+Video ki length nahi mil rahi. Dusri file try karo.	Couldn't read the video length. Try another file.
+Ye photo format support nahi hai. JPG ya PNG try karo.	This photo format isn't supported. Try JPG or PNG.
+Ye audio format support nahi hai. MP3 try karo.	This audio format isn't supported. Try MP3.
+Audio ki length nahi mil rahi.	Couldn't read the audio length.
+Storage full hai. Kuch space khali karo, phir try karo.	Storage is full. Free up some space, then try again.
+Relink karo	Relink
+Photo yahan aayegi	Photo appears here
+Clip yahan aayega	Clip appears here
+Smooth Mode: kuch layers preview me still hain, export me sab perfect aayega	Smooth Mode: some layers are still in preview, but the export will be perfect.
+Is phone ke browser me video export support nahi hai. Chrome/WebView update karo.	This phone's browser doesn't support video export. Update Chrome/WebView.
+Project khali hai. Pehle kuch add karo.	This project is empty. Add something first.
+${res}p @ ${fps}fps is phone pe export nahi ho sakta.	${res}p @ ${fps}fps can't be exported on this phone.
+Gemini key nahi mili. Settings → AI me apni free key daalo.	Gemini key missing. Add your free key in Settings → AI.
+Internet nahi hai. Idea Finder ko net chahiye, baaki editor offline chalega.	No internet. Idea Finder needs a connection; the rest of the editor works offline.
+AI se connect nahi ho paya. Thodi der baad try karo.	Couldn't connect to AI. Try again in a little while.
+AI ka jawab samajh nahi aaya. Dobara try karo.	Couldn't understand the AI response. Try again.
+Gemini key galat lag rahi hai. Settings → AI me check karo.	The Gemini key looks incorrect. Check it in Settings → AI.
+Gemini key kaam nahi kar rahi. Settings → AI me nayi key daalo.	The Gemini key isn't working. Add a new key in Settings → AI.
+AI model nahi mila. Settings → AI me model naam check karo.	AI model not found. Check the model name in Settings → AI.
+AI abhi busy hai. 1 minute baad try karo.	AI is busy right now. Try again in 1 minute.
+AI se error aaya (	AI returned an error (
+). Thodi der baad try karo.	). Try again in a little while.
+AI se scenes nahi mile. Script thoda lamba likho aur dobara try karo.	The AI didn't return scenes. Make the script a little longer and try again.
+Koi voiceover nahi mila. Pehle voiceover record karo.	No voiceover found. Record a voiceover first.
+Is project me koi awaaz nahi mili.	No speech found in this project.
+Captions ek baar me 10 minute tak hi ban sakte hain.	Captions can be generated for up to 10 minutes at a time.
+Audio taiyaar kar raha hoon…	Preparing audio…
+Audio decode nahi ho paya.	Couldn't decode the audio.
+Sun raha hoon… (${i + 1}/${n})	Listening… (${i + 1}/${n})
+Ho gaya	Done
+AI engine is file me nahi mila.	AI engine not found in this file.
+AI engine load nahi hua.	AI engine didn't load.
+AI engine start nahi hua.	AI engine didn't start.
+Background model file me nahi mila.	Background model not found in the file.
+Upscale model file me nahi mila.	Upscale model not found in the file.
+Image save nahi ho payi.	Couldn't save the image.
+3 fast clips, zoom punch aur flash ke saath bada title.	3 fast clips with zoom punch and flash, plus a big title.
+Sabse dhamakedaar shot	Your most exciting shot
+Action ya reaction shot	Action or reaction shot
+Final shot, title iske upar aayega	Final shot — the title sits over this
+6 quick cuts, shake + RGB split, har cut pe whoosh.	6 quick cuts with shake + RGB split and a whoosh on every cut.
+Ek background clip pe glitch wala title.	A glitchy title over one background clip.
+Koi bhi moody clip	Any moody clip
+Transformation reel: pehle aur baad.	Transformation reel: before and after.
+Pehle wala clip/photo	Before clip/photo
+Baad wala clip/photo	After clip/photo
+Subah ka shot	Morning shot
+Bahar ka view	Outdoor view
+Aapka face	Your face
+Photo pe sundar Hindi line, words dheere aate hain.	A beautiful line over a photo with words fading in slowly.
+Calm photo ya clip	Calm photo or clip
+मेहनत कभी बेकार नहीं जाती	Hard work never goes to waste
+मेहनत	Hard work
+3 product photos, price tag aur zoom transitions.	3 product photos with a price tag and zoom transitions.
+3-2-1 countdown phir aapka clip.	3-2-1 countdown, then your clip.
+Countdown ke baad wala shot	Shot after the countdown
+Black bars, cinematic colour aur slow text.	Black bars, cinematic colour and slow text.
+Pehle 2 second me hook, end me zoom punch.	Hook in the first 2 seconds, zoom punch at the end.
+Aapka main video	Your main video
+8 photos, flash cuts aur film grain.	8 photos with flash cuts and film grain.
+Koi bhi photo	Any photo
+Purani yaadein, VHS tape look.	Old memories with a VHS tape look.
+Purana clip ya photo	Old clip or photo
+Do clips ek saath, upar aur neeche.	Two clips together, top and bottom.
+Upar wala clip	Top clip
+Neeche wala clip	Bottom clip
+Sirf text: line by line kahani.	Text only: a line-by-line story.
+Ek baar ki baat hai…	Once upon a time…
+…jab maine edit karna shuru kiya.	…when I started editing.
+Aur phir sab badal gaya.	And then everything changed.
+Night ya dark clip	Night or dark clip
+Movement wala shot	Shot with movement
+Blur photo pe 2 line shayari, box ke saath.	Two lines of poetry over a blurry photo, with a box.
+कुछ बातें अनकही ही\nअच्छी लगती हैं	Some things are better left unsaid\n
+Product ki photo	Product photo
+Aapka logo / photo	Your logo / photo
+Naye videos har hafte	New videos every week
+Aapka template	Your template
+Template ki media 	Template media is 
+ hai (limit 20 MB). Clips ko slots bana ke share karo.	 (limit 20 MB). Turn clips into slots before sharing.
+Project bahut bada hai (	Project is too large (
+). 200 MB tak share ho sakta hai.	). You can share up to 200 MB.
+File nahi mili.	No file selected.
+Ye file 200 MB se badi hai, import nahi ho sakti.	This file is larger than 200 MB and can't be imported.
+Ye .crea file kharab hai ya Crea Motion ki nahi hai.	This .crea file is damaged or isn't from MemiCut.
+Ye file naye Crea Motion version ki hai. App update karo.	This file is from a newer MemiCut version. Update the app.
+Preset file kharab hai.	The preset file is damaged.
+Project data kharab hai.	The project data is damaged.
+Template ki media 20 MB se zyada hai.	Template media is over 20 MB.
+Sound 60 second se chhota hona chahiye. Lambi audio ko Music me add karo.	Sound must be under 60 seconds. Add longer audio using Music.
+abhi	just now
+ min pehle	 min ago
+ ghante pehle	 hr ago
+Media import ho rahi hai	Importing media
+Import ho raha hai	Importing
+Phone ki storage me copy ho raha hai…	Copying to phone storage…
+Yahan 	Here we need 
+ chahiye.	.
+Lamba video hai — editing thodi slow ho sakti hai.	This is a long video — editing may be a little slower.
+Ye .crea file nahi hai	Not a .crea file
+Crea Motion se share ki hui .crea file chuno.	Choose a .crea file shared from MemiCut.
+Project import ho gaya	Project imported
+Template "Mine" me add ho gaya	Template added to "Mine"
+Preset add ho gaya: 	Preset added: 
+Import nahi hua	Import failed
+File save ho gayi: Download/MemiCut/	File saved: Download/MemiCut/
+File save ho gayi: 	File saved: 
+Yahan .crea file save nahi ho sakti — app me try karo.	Can't save a .crea file here — try inside the app.
+File save nahi ho payi.	Couldn't save the file.
+Project pack ho raha hai	Packing project
+Share nahi hua	Sharing failed
+Copy ban gayi	Copy created
+Project delete karein?	Delete project?
+" hamesha ke liye delete ho jayega.	" will be deleted permanently.
+Delete ho gaya	Deleted
+Ye .crea file kharab hai ya MemiCut ki nahi hai.	This .crea file is damaged or isn't from MemiCut.
