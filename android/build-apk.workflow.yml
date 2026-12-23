@@ -51,9 +51,11 @@ jobs:
 
       - name: Collect APK artifacts
         run: |
+          VERSION=$(grep -m1 "versionName" android/app/build.gradle | sed -E "s/.*versionName[[:space:]]*['\"]([^'\"]+)['\"].*/\1/")
+          echo "Building artifacts for v${VERSION}"
           mkdir -p dist
-          cp android/app/build/outputs/apk/motion/release/app-motion-release.apk "dist/MemiMotion-v3.0.0.apk"
-          cp android/app/build/outputs/apk/lite/release/app-lite-release.apk "dist/MemiCut-Lite-v3.0.0.apk"
+          cp android/app/build/outputs/apk/motion/release/app-motion-release.apk "dist/MemiMotion-v${VERSION}.apk"
+          cp android/app/build/outputs/apk/lite/release/app-lite-release.apk "dist/MemiCut-Lite-v${VERSION}.apk"
           cd dist
           sha256sum *.apk > SHA256SUMS.txt
           ls -lh
@@ -69,8 +71,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            dist/MemiMotion-v3.0.0.apk
-            dist/MemiCut-Lite-v3.0.0.apk
+            dist/MemiMotion-*.apk
+            dist/MemiCut-Lite-*.apk
             dist/SHA256SUMS.txt
           generate_release_notes: true
           draft: false

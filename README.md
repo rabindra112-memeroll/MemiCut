@@ -1,5 +1,22 @@
 # MemiCut — MemiCut Lite + Memi Motion
 
+<p align="center"><img src="docs/screenshots/hero.jpg" alt="Memi Motion — Alight Motion-style video & photo editor" width="100%"></p>
+
+<p align="center">
+  <a href="https://github.com/rabindra112-memeroll/MemiCut/releases/latest"><img alt="GitHub release" src="https://img.shields.io/github/v/release/rabindra112-memeroll/MemiCut?label=release&color=2563EB"></a>
+  <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-22D3EE?logo=android&logoColor=white">
+  <img alt="APK size" src="https://img.shields.io/badge/APK-5.3%20MB-34D399">
+  <img alt="Offline" src="https://img.shields.io/badge/offline-works-34D399">
+  <a href="https://github.com/rabindra112-memeroll/MemiCut/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/rabindra112-memeroll/MemiCut?color=FBBF24"></a>
+</p>
+
+<p align="center">
+  <a href="https://rabindra112-memeroll.github.io/MemiCut/"><b>🌐 Open Memi Motion</b></a> &nbsp;·&nbsp;
+  <a href="https://rabindra112-memeroll.github.io/MemiCut/lite.html"><b>⚡ Open MemiCut Lite</b></a> &nbsp;·&nbsp;
+  <a href="https://github.com/rabindra112-memeroll/MemiCut/releases/latest"><b>⬇️ Download APKs</b></a> &nbsp;·&nbsp;
+  <a href="#screenshots"><b>📸 Screenshots</b></a>
+</p>
+
 **Two apps, one repo, one shared offline engine.**
 
 | Edition | Live web app | What it is |
@@ -7,7 +24,38 @@
 | **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | Light editor for older / low-RAM phones: **Simple + Pro-lite** only (no Motion mode), bundled light effects, basic Photo Editor, light packs only. |
 | **Memi Motion** | [`index.html`](https://rabindra112-memeroll.github.io/MemiCut/) | Full Alight Motion-style editor: **Simple + Pro + Motion**, Motion Lab, up to 16 effects per layer, XML/CC library + Alight Motion XML importer, all downloadable Alight Motion & CapCut-style packs, advanced Photo Editor and AI Thumbnail Maker. |
 
-Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (built automatically by GitHub Actions) and are compatible with Obtainium / direct download.
+Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (v3.0.0 built locally and verified; the included Actions workflow template enables automatic builds on future tags) and are compatible with Obtainium / direct download.
+
+<a id="screenshots"></a>
+## 📸 Screenshots
+
+### Memi Motion — full app
+<table>
+  <tr>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-01-home.webp"><img src="docs/screenshots/motion/motion-01-home.webp" alt="Home" width="220"></a><br><sub><b>Home</b><br>Clean launcher for both apps</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-02-editor.webp"><img src="docs/screenshots/motion/motion-02-editor.webp" alt="Video Editor" width="220"></a><br><sub><b>Video Editor</b><br>Timeline · effects · keyframes · text</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-03-store.webp"><img src="docs/screenshots/motion/motion-03-store.webp" alt="Effect & Filter Store" width="220"></a><br><sub><b>Effect & Filter Store</b><br>Download Alight Motion & CapCut-style packs</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-04-cc.webp"><img src="docs/screenshots/motion/motion-04-cc.webp" alt="CC / XML Library" width="220"></a><br><sub><b>CC / XML Library</b><br>Pre-made CCs · save your own CC · import XML</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-05-xml-import.webp"><img src="docs/screenshots/motion/motion-05-xml-import.webp" alt="Alight Motion XML Import" width="220"></a><br><sub><b>Alight Motion XML Import</b><br>Effect mapping + clear import report</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-06-photo.webp"><img src="docs/screenshots/motion/motion-06-photo.webp" alt="Photo Editor" width="220"></a><br><sub><b>Photo Editor</b><br>Filters · text styles · BG remove · retouch</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-07-thumbnail.webp"><img src="docs/screenshots/motion/motion-07-thumbnail.webp" alt="AI Thumbnail Maker" width="220"></a><br><sub><b>AI Thumbnail Maker</b><br>Prompt Builder + live 16:9 preview + Gemini</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/motion/motion-08-export-queue.webp"><img src="docs/screenshots/motion/motion-08-export-queue.webp" alt="Export Queue" width="220"></a><br><sub><b>Export Queue</b><br>Smart passthrough · ETA · background export</sub></td>
+  </tr>
+</table>
+
+### MemiCut Lite — light app
+<table>
+  <tr>
+    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-01-home.webp"><img src="docs/screenshots/lite/lite-01-home.webp" alt="MemiCut Lite Home" width="220"></a><br><sub><b>MemiCut Lite Home</b><br>Simple + Pro-lite · light packs only</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-02-editor.webp"><img src="docs/screenshots/lite/lite-02-editor.webp" alt="Lite Editor" width="220"></a><br><sub><b>Lite Editor</b><br>Fast, clean timeline for low-RAM phones</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-03-quick-styles.webp"><img src="docs/screenshots/lite/lite-03-quick-styles.webp" alt="Quick Styles" width="220"></a><br><sub><b>Quick Styles</b><br>Anime Edit · Manhwa Recap · Hook · Suspense</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-04-photo.webp"><img src="docs/screenshots/lite/lite-04-photo.webp" alt="Lite Photo Editor" width="220"></a><br><sub><b>Lite Photo Editor</b><br>Auto Enhance · filters · text · collage</sub></td>
+  </tr>
+</table>
+
+> Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
 ## ✨ What's new in v3.0.0
 

@@ -1128,9 +1128,9 @@ const V3 = (() => {
       h('div', { class: 't-cap muted', text: cc.desc || 'CC preset' }),
       h('div', { class: 'row', style: 'flex-wrap:wrap' }, h('span', { class: 'badge accent' }, (cc.fx || []).length + ' effects'), cc.ratio ? h('span', { class: 'badge dim' }, cc.ratio) : null, packs.length ? h('span', { class: 'badge dim' }, 'Packs: ' + packs.join(', ')) : h('span', { class: 'badge ok' }, 'No extra packs')),
       r.totalEffects !== undefined ? h('div', { class: 'card', style: 'padding:10px 12px;font-size:12.5px;line-height:18px' },
-        h('div', { text: '🇦🇲 Source: Alight Motion XML · ' + r.totalEffects + ' effects found, ' + (r.supported || 0) + ' compatible' }),
+        h('div', { text: 'Source: Alight Motion XML · ' + r.totalEffects + ' effects found, ' + (r.supported || 0) + ' unique mapped' }),
         h('div', { text: 'Text overlays: ' + (r.overlays || 0) + ' · Media refs missing: ' + (r.missingMedia || 0) + ' (base media is not inside XML)' }),
-        r.unsupported && r.unsupported.length ? h('div', { class: 'muted', style: 'margin-top:4px', text: 'Unsupported (skipped): ' + r.unsupported.slice(0, 8).map(x => x.id + '×' + x.n).join(', ') + (r.unsupported.length > 8 ? '…' : '') }) : h('div', { class: 'muted', text: 'All effects were mapped ✓' }),
+        r.unsupported && r.unsupported.length ? h('div', { class: 'muted', style: 'margin-top:4px', text: 'Unsupported (skipped): ' + r.unsupported.slice(0, 8).map(x => x.id + '×' + x.n).join(', ') + (r.unsupported.length > 8 ? '…' : '') }) : h('div', { class: 'muted', text: 'All supported effect types mapped ✓' }),
         r.fonts && r.fonts.length ? h('div', { class: 'muted', style: 'margin-top:4px', text: 'Fonts: Google fonts are fetched automatically; custom imported fonts use a fallback.' }) : null) : null);
   }
   async function openCCDetail(cc, mode) {
@@ -1386,7 +1386,7 @@ const V3 = (() => {
       storageEl.innerHTML = '';
       U.append(storageEl, [h('div', { class: 'row' }, h('span', { class: 'grow muted', text: 'Downloaded packs' }), h('b', { text: st.count + ' · ' + U.bytes(st.total) })),
         h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'grow muted', text: 'App edition' }), h('span', { class: 'badge accent' }, BRAND)),
-        h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'grow muted', text: 'Downloaded pack files' }), h('span', { text: 'Verified & stored in IndexedDB' }))]);
+        h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'grow muted', text: 'Pack files' }), h('span', { text: 'Verified · offline ready' }))]);
       let list = PACKS.filter(p => LITE ? p.lite : true);
       if (cat === 'installed') list = list.filter(p => isInstalled(p.id));
       else if (cat === 'alight') list = list.filter(p => p.cat === 'Alight Motion');
@@ -1775,32 +1775,56 @@ const V3 = (() => {
     const lay = s.layout === 'auto' ? 'hero' : s.layout;
     const brands = detectBrands(s.title + ' ' + s.kicker).slice(0, 3);
     const expr = s.exp === 'auto' ? 'serious' : s.exp;
-    const words = title.toUpperCase().split(/\s+/); let lines = [];
-    if (lay === 'bigword') { lines = [words[0] || 'TITLE', words.slice(1).join(' ')].filter(Boolean); } else { let cur = ''; words.forEach(w => { if ((cur + ' ' + w).trim().length > 14 && cur) { lines.push(cur.trim()); cur = w; } else cur = (cur + ' ' + w).trim(); }); if (cur) lines.push(cur); lines = lines.slice(0, 3); }
-    const fs = lay === 'bigword' ? 158 : lines.length > 2 ? 94 : lines.length === 2 ? 104 : 122;
-    const left = lay === 'story' || lay === 'object' ? 590 : 64;
-    const anchorX = lay === 'story' || lay === 'object' ? 'start' : 'start';
-    const lineEls = lines.map((ln, i) => `<text x="${left}" y="${178 + i * (fs * 1.02)}" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="${fs}" fill="${pal.accent}" stroke="#000" stroke-width="10" paint-order="stroke" letter-spacing="-2">${escSvg(ln)}</text>`).join('');
-    const uy = 178 + Math.max(0, lines.length - 1) * (fs * 1.02) + 28;
-    const ulW = Math.min(560, Math.max(220, title.length * fs * 0.33));
-    // character silhouette on right (or left in story layout)
-    const cx = lay === 'story' ? 300 : 930, cy = 390;
+    const words = title.toUpperCase().split(/\s+/).filter(Boolean);
+    const availW = lay === 'story' ? 640 : 800;
+    const fit = (len, cap) => Math.max(46, Math.min(cap, Math.floor(availW / Math.max(4, len * 0.60))));
+    const wrapW = (list, maxChars, cap) => {
+      const out = []; let cur = '';
+      list.forEach(w => { if (cur && (cur + ' ' + w).length > maxChars) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); });
+      if (cur) out.push(cur);
+      return out;
+    };
+    let mainLines = [], subLines = [], fs = 104, subFs = 40;
+    if (lay === 'bigword') {
+      const giant = words[0] || 'TITLE';
+      mainLines = giant.length <= 11 ? [giant] : wrapW([giant], 10);
+      fs = Math.min(...mainLines.map(l => fit(l.length, mainLines.length > 1 ? 118 : 190)));
+      subLines = wrapW(words.slice(1), 26, 0).slice(0, 2);
+      subFs = 44;
+    } else {
+      mainLines = wrapW(words, 15, 0).slice(0, 3);
+      if (!mainLines.length) mainLines = ['YOUR TITLE'];
+      const base = mainLines.length > 2 ? 86 : mainLines.length === 2 ? 98 : 118;
+      fs = Math.min(base, ...mainLines.map(l => fit(l.length, base)));
+      if (!fit(mainLines[0].length, base) && mainLines.length > 1) { /* keep */ }
+      subLines = [];
+    }
+    const left = lay === 'story' ? 580 : 64;
+    const topBase = 110 + fs * 0.82;
+    const lineEls = mainLines.map((ln, i) => `<text x="${left}" y="${Math.round(topBase + i * fs * 1.02)}" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="${Math.round(fs)}" fill="${pal.accent}" stroke="#000" stroke-width="${Math.max(6, Math.round(fs * 0.07))}" paint-order="stroke" letter-spacing="-2">${escSvg(ln)}</text>`).join('');
+    const lastMainY = topBase + Math.max(0, mainLines.length - 1) * fs * 1.02;
+    const subY0 = lastMainY + 56;
+    const subEls = subLines.map((ln, i) => `<text x="${left}" y="${Math.round(subY0 + i * 52)}" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="${subFs}" fill="${pal.accent}" stroke="#000" stroke-width="6" paint-order="stroke" letter-spacing="-1">${escSvg(ln)}</text>`).join('');
+    const uy = Math.round((subLines.length ? subY0 + (subLines.length - 1) * 52 : lastMainY) + 30);
+    const ulW = Math.min(660, Math.max(220, (mainLines[0] || title).length * fs * 0.54));
+    // character silhouette (original app mascot style, no copied art)
+    const cx = lay === 'story' ? 285 : 985, cy = 390;
     const face = expr === 'smile' ? `<path d="M${cx - 38} ${cy + 18} Q${cx} ${cy + 62} ${cx + 38} ${cy + 18}" stroke="#0B1220" stroke-width="9" fill="none" stroke-linecap="round"/>` : expr === 'shocked' ? `<ellipse cx="${cx}" cy="${cy + 28}" rx="20" ry="26" fill="#0B1220"/>` : expr === 'funny' ? `<path d="M${cx - 42} ${cy + 20} Q${cx - 10} ${cy + 56} ${cx + 44} ${cy + 12}" stroke="#0B1220" stroke-width="9" fill="none" stroke-linecap="round"/>` : expr === 'curious' ? `<path d="M${cx - 36} ${cy + 24} Q${cx} ${cy + 36} ${cx + 36} ${cy + 14}" stroke="#0B1220" stroke-width="8" fill="none" stroke-linecap="round"/>` : `<path d="M${cx - 38} ${cy + 24} L${cx + 38} ${cy + 24}" stroke="#0B1220" stroke-width="9" stroke-linecap="round"/>`;
     const eyes = expr === 'shocked' ? `<circle cx="${cx - 34}" cy="${cy - 30}" r="15" fill="#fff"/><circle cx="${cx + 34}" cy="${cy - 30}" r="15" fill="#fff"/><circle cx="${cx - 34}" cy="${cy - 30}" r="6" fill="#0B1220"/><circle cx="${cx + 34}" cy="${cy - 30}" r="6" fill="#0B1220"/>` : `<path d="M${cx - 56} ${cy - 30} Q${cx - 34} ${cy - 50} ${cx - 12} ${cy - 30}" stroke="#0B1220" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M${cx + 12} ${cy - 30} Q${cx + 34} ${cy - 50} ${cx + 56} ${cy - 30}" stroke="#0B1220" stroke-width="10" fill="none" stroke-linecap="round"/>`;
-    const logoEls = brands.map((b, i) => { const col = (THUMB_BRANDS.find(x => x[0] === b) || [b, '#2563EB'])[1]; return `<g transform="translate(${64 + i * 170}, 632)"><rect width="150" height="48" rx="12" fill="#0A101B" stroke="${col}" stroke-width="3"/><circle cx="26" cy="24" r="14" fill="${col}"/><text x="48" y="32" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#fff">${escSvg(b.slice(0, 10))}</text></g>`; }).join('');
+    const logoEls = brands.map((b, i) => { const col = (THUMB_BRANDS.find(x => x[0] === b) || [b, '#2563EB'])[1]; return `<g transform="translate(${64 + i * 186}, 634)"><rect width="172" height="50" rx="12" fill="#0A101B" stroke="${col}" stroke-width="3"/><circle cx="26" cy="25" r="14" fill="${col}"/><text x="48" y="33" font-family="Arial, sans-serif" font-weight="700" font-size="20" fill="#fff">${escSvg(b.slice(0, 11))}</text></g>`; }).join('');
+    const footerEls = brands.length ? logoEls : `<text x="${left}" y="654" font-family="Arial, sans-serif" font-weight="700" font-size="26" fill="${pal.accent}" opacity=".82">${escSvg((s.title || 'Type your video title to start').slice(0, 54))}</text>`;
     return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Thumbnail sketch preview">
       <defs>
-        <radialGradient id="bg" cx="70%" cy="40%" r="82%"><stop offset="0%" stop-color="${pal.g1}" stop-opacity=".85"/><stop offset="46%" stop-color="${pal.g2}" stop-opacity=".5"/><stop offset="100%" stop-color="${pal.bg}"/></radialGradient>
+        <radialGradient id="bg" cx="72%" cy="38%" r="84%"><stop offset="0%" stop-color="${pal.g1}" stop-opacity=".85"/><stop offset="46%" stop-color="${pal.g2}" stop-opacity=".5"/><stop offset="100%" stop-color="${pal.bg}"/></radialGradient>
         <linearGradient id="char" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${pal.g1}"/><stop offset="100%" stop-color="${pal.g2}"/></linearGradient>
         <filter id="glow"><feGaussianBlur stdDeviation="16" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       </defs>
       <rect width="${W}" height="${H}" fill="${pal.bg}"/><rect width="${W}" height="${H}" fill="url(#bg)"/>
       <circle cx="${cx}" cy="${cy - 70}" r="220" fill="${pal.g1}" opacity=".28" filter="url(#glow)"/>
       <g opacity=".9"><ellipse cx="${cx}" cy="${cy - 120}" rx="86" ry="96" fill="url(#char)"/><path d="M${cx - 70} ${cy - 180} L${cx - 42} ${cy - 260} L${cx - 12} ${cy - 188} L${cx + 20} ${cy - 268} L${cx + 48} ${cy - 184} L${cx + 84} ${cy - 244} L${cx + 72} ${cy - 120} Z" fill="${pal.g2}"/><ellipse cx="${cx}" cy="${cy + 8}" rx="70" ry="82" fill="#FFE4CF"/>${eyes}${face}<path d="M${cx - 205} ${cy + 156} Q${cx - 195} ${cy + 96} ${cx - 120} ${cy + 96} L${cx + 120} ${cy + 96} Q${cx + 195} ${cy + 96} ${cx + 205} ${cy + 156} L${cx + 240} ${H} L${cx - 240} ${H} Z" fill="url(#char)"/></g>
-      ${lineEls}
+      ${lineEls}${subEls}
       <path d="M${left} ${uy} Q${left + ulW * 0.5} ${uy - 14} ${left + ulW} ${uy - 4} L${left + ulW - 8} ${uy + 20} Q${left + ulW * 0.5} ${uy + 8} ${left + 4} ${uy + 24} Z" fill="${pal.under}" filter="url(#glow)"/>
-      <text x="${left}" y="650" font-family="Arial, sans-serif" font-weight="700" font-size="26" fill="${pal.accent}" opacity=".82">${escSvg((s.title || 'Type your video title to start').slice(0, 54))}</text>
-      ${logoEls}
+      ${footerEls}
       <rect x="18" y="18" width="1244" height="684" rx="18" fill="none" stroke="#ffffff" stroke-opacity=".08" stroke-width="2"/>
     </svg>`;
   }
