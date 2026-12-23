@@ -17,8 +17,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.0.0',
-  VERSION_CODE: 4,
+  VERSION_NAME: '3.2.0',
+  VERSION_CODE: 7,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -336,6 +336,12 @@ const U = (() => {
     });
   }
   function openLink(url) {
+    if (!url) return;
+    // Android WebView: use native bridge (external browser / system download). target=_blank anchors are unreliable here.
+    try {
+      const A = window.MemiCutAndroid;
+      if (A && typeof A.openLink === 'function') { A.openLink(String(url)); return; }
+    } catch (e) { }
     try { const a = h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', style: 'display:none' }); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 100); }
     catch (e) { try { window.open(url, '_blank', 'noopener'); } catch (e2) { } }
   }
@@ -10550,6 +10556,12 @@ Ed.X = (() => {
    BOOT
    ===================================================================== */
 (async function boot() {
+  // Keep the reported app version in sync with the Android wrapper (prevents stale version after APK updates).
+  try {
+    const A = window.MemiCutAndroid;
+    if (A && typeof A.getVersionName === 'function') { const vn = String(A.getVersionName() || '').trim().replace(/^v/i, ''); if (vn) CONFIG.VERSION_NAME = vn; }
+    if (A && typeof A.getVersionCode === 'function') { const vc = parseInt(A.getVersionCode(), 10); if (vc > 0) CONFIG.VERSION_CODE = vc; }
+  } catch (e) { }
   const splash = document.getElementById('splash');
   const hideSplash = () => { if (!splash) return; splash.classList.add('out'); setTimeout(() => splash.remove(), 300); };
   try {

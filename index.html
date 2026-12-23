@@ -747,6 +747,12 @@ body { letter-spacing: -0.005em; }
 /* hide leftover heavy shadows */
 * { -webkit-tap-highlight-color: transparent; }
 
+/* Update dialog / update card (v3.2.0) */
+.dialog-wrap { overflow-y: auto; padding: 16px; }
+.dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.update-notes { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-size: 13px; line-height: 19px; white-space: pre-line; max-height: 170px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.update-card .update-notes { margin: 0; max-height: 130px; }
+
 </style></head>
 <body>
 <div id="app"></div>
@@ -971,8 +977,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.0.0',
-  VERSION_CODE: 4,
+  VERSION_NAME: '3.2.0',
+  VERSION_CODE: 7,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -1290,6 +1296,12 @@ const U = (() => {
     });
   }
   function openLink(url) {
+    if (!url) return;
+    // Android WebView: use native bridge (external browser / system download). target=_blank anchors are unreliable here.
+    try {
+      const A = window.MemiCutAndroid;
+      if (A && typeof A.openLink === 'function') { A.openLink(String(url)); return; }
+    } catch (e) { }
     try { const a = h('a', { href: url, target: '_blank', rel: 'noopener noreferrer', style: 'display:none' }); document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 100); }
     catch (e) { try { window.open(url, '_blank', 'noopener'); } catch (e2) { } }
   }
@@ -12788,6 +12800,24 @@ const NextFeatures = (() => {
   }
   function releaseVersion(rel) { return String((rel && (rel.tag_name || rel.name)) || '').replace(/^v/i, ''); }
   function findAsset(rel, test) { return ((rel && rel.assets) || []).find(a => test(String(a.name || ''), a)); }
+  function cleanReleaseNotes(body, maxLines = 8) {
+    const out = [];
+    for (let raw of String(body || '').split(/\r?\n/)) {
+      let line = raw.trim();
+      if (!line) continue;
+      if (/^<!--/.test(line)) continue;
+      if (/^#\s+/.test(line)) continue;
+      line = line.replace(/^##+\s+/, '');
+      line = line.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/__([^_]+)__/g, '$1').replace(/`([^`]+)`/g, '$1').replace(/^\s*[-*]\s+/, '• ');
+      line = line.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1');
+      line = line.replace(/[ \t]+/g, ' ').trim();
+      if (!line) continue;
+      if (line.length > 150) line = line.slice(0, 147).trimEnd() + '…';
+      out.push(line);
+      if (out.length >= maxLines) break;
+    }
+    return out.join('\n');
+  }
   async function checkAppUpdate() {
     const current = CONFIG.VERSION_NAME;
     const rel = await latestStableRelease();
@@ -12799,7 +12829,7 @@ const NextFeatures = (() => {
       || findAsset(rel, (n) => /\.apk$/i.test(n) && !/lite/i.test(n))
       || findAsset(rel, (n) => /\.apk$/i.test(n));
     const url = (apkAsset && apkAsset.browser_download_url) || rel.html_url;
-    return { status: 'update', current, latest, release: rel, url, apkUrl: apkAsset ? apkAsset.browser_download_url : '', notes: String(rel.body || '').slice(0, 1200), htmlUrl: rel.html_url };
+    return { status: 'update', current, latest, release: rel, url, apkUrl: apkAsset ? apkAsset.browser_download_url : '', assetName: apkAsset ? String(apkAsset.name || '') : '', notes: cleanReleaseNotes(rel.body, 8), htmlUrl: rel.html_url };
   }
   function otaMeta() { return KV.get('otaMeta', null); }
   function bundleVersion() { const m = otaMeta(); return m && m.version ? m.version : CONFIG.VERSION_NAME; }
@@ -13018,39 +13048,68 @@ const NextFeatures = (() => {
   Nav.register('updates', () => {
     const body = h('div', { class: 'scroll' });
     const el = h('div', null, UI.topbar('Updates', { right: h('button', { class: 'ibtn', 'aria-label': 'Open GitHub releases', onclick: () => U.openLink(CONFIG.GITHUB_RELEASES) }, ic('link')) }), body);
+    let updateInfo = null;
+    function openUpdate(r) {
+      const url = r.apkUrl || r.url || CONFIG.GITHUB_RELEASES;
+      Diag.add('updates', 'Opened update link', url);
+      U.openLink(url);
+    }
     function render() {
       body.innerHTML = '';
       const checkBtn = h('button', { class: 'btn primary block', onclick: runCheck }, ic('search', 'sm'), 'Check for Updates');
       const otaBtn = h('button', { class: 'btn secondary block', onclick: runOta }, ic('cloud', 'sm'), 'Check for OTA Update');
-      U.append(body, [
+      const nodes = [
         h('div', { class: 'card', style: 'margin:16px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px' },
           h('div', { class: 'em-ic', style: 'width:68px;height:68px;border-radius:20px;background:var(--primary-tint);color:var(--secondary);display:flex;align-items:center;justify-content:center' }, ic('download')),
           h('div', { class: 'muted', text: 'Current Version' }),
           h('div', { style: 'font-size:34px;line-height:40px;font-weight:800;color:var(--secondary)', text: 'v' + CONFIG.VERSION_NAME }),
           h('div', { class: 't-cap muted', text: 'Build ' + CONFIG.VERSION_CODE + ' · ' + bundleLabel() })),
         h('div', { class: 'pad', style: 'display:flex;flex-direction:column;gap:10px' }, checkBtn, otaBtn),
+      ];
+      if (updateInfo) {
+        const r = updateInfo;
+        const card = h('div', { class: 'card update-card', style: 'margin:0 16px 14px;padding:14px;display:flex;flex-direction:column;gap:10px' },
+          h('div', { style: 'display:flex;align-items:center;gap:8px' }, h('span', { class: 'badge accent' }, 'Update available'), h('span', { class: 'li-t', style: 'margin-left:auto', text: 'v' + r.latest })),
+          h('div', { class: 't-cap muted', text: 'You have v' + r.current + '. Download the latest APK (' + (r.assetName || 'APK') + ') to update — your projects stay on this phone.' }),
+          r.notes ? h('div', { class: 'update-notes', text: r.notes }) : null,
+          h('button', { class: 'btn primary block', onclick: () => openUpdate(r) }, ic('download', 'sm'), 'Download APK v' + r.latest),
+          h('button', { class: 'btn secondary block', onclick: () => U.openLink(r.htmlUrl || CONFIG.GITHUB_RELEASES) }, ic('link', 'sm'), 'Open release page'));
+        nodes.push(card);
+      }
+      nodes.push(
         h('div', { class: 'card group list', style: 'margin:8px 16px 16px;overflow:hidden' },
           h('div', { class: 'li' }, h('div', { class: 'li-ic' }, ic('cloud', 'sm')), h('div', { class: 'grow' }, h('div', { class: 'li-t', text: 'OTA updates' }), h('div', { class: 'li-s', text: 'Check for verified JS & UI updates from GitHub Releases on startup' })), UI.switch(Settings.get('otaUpdates') !== false, (v) => { Settings.set('otaUpdates', v); Diag.add('settings', 'otaUpdates=' + v); }, 'OTA updates')),
           h('div', { class: 'li' }, h('div', { class: 'li-ic' }, ic('shield', 'sm')), h('div', { class: 'grow' }, h('div', { class: 'li-t', text: 'Current bundle' }), h('div', { class: 'li-s', text: bundleLabel() }))),
           h('div', { class: 'li' }, h('div', { class: 'li-ic' }, ic('info', 'sm')), h('div', { class: 'grow' }, h('div', { class: 'li-t', text: 'Release channel' }), h('div', { class: 'li-s', text: 'Stable releases only — pre-releases and drafts are ignored' })))),
-        h('div', { class: 't-cap muted', style: 'padding:0 20px 28px;text-align:center', text: 'Updates are published on GitHub Releases (MemiCut/MemiCut).' })]);
+        h('div', { class: 't-cap muted', style: 'padding:0 20px 28px;text-align:center', text: 'Updates are published on GitHub Releases (' + REPO + ').' }));
+      U.append(body, nodes);
     }
     async function runCheck() {
       const btn = body.querySelector('.btn.primary'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
       Diag.add('updates', 'Manual app update check');
       try {
         const r = await checkAppUpdate();
-        if (btn) { btn.disabled = false; btn.replaceChildren(ic('search', 'sm'), document.createTextNode('Check for Updates')); }
         if (r.status === 'update') {
-          const go = await UI.dialog({ title: 'Update available — v' + r.latest, text: (r.notes ? r.notes + '\n\n' : '') + 'Current version: v' + r.current, icon: 'download', actions: [{ label: 'Later', kind: 'secondary', value: false }, { label: 'Download update', kind: 'primary', value: true }], cancelValue: false });
-          if (go) { U.openLink(r.url); Diag.add('updates', 'Opened update link', r.url); }
+          updateInfo = r;
+          render();
+          const go = await UI.dialog({
+            title: 'Update available — v' + r.latest,
+            text: 'You have v' + r.current + '. A newer APK is ready to download.',
+            body: r.notes ? h('div', { class: 'update-notes', text: r.notes }) : null,
+            icon: 'download',
+            actions: [{ label: 'Later', kind: 'secondary', value: false }, { label: 'Download APK', kind: 'primary', value: true }], cancelValue: false,
+          });
+          if (go) openUpdate(r);
         } else {
+          if (btn) { btn.disabled = false; btn.replaceChildren(ic('search', 'sm'), document.createTextNode('Check for Updates')); }
           const txt = r.status === 'none' ? 'No GitHub release has been published yet.\n\nCurrent Version: v' + r.current : 'You\'re using the latest version of ' + CONFIG.APP_NAME + '.\n\nCurrent Version: v' + r.current;
           await UI.dialog({ title: r.status === 'none' ? 'No Releases Yet' : 'App Up to Date', text: txt, icon: 'ok', actions: [{ label: 'OK', kind: 'primary', value: true }], cancelValue: true });
         }
       } catch (e) {
         if (btn) { btn.disabled = false; btn.replaceChildren(ic('search', 'sm'), document.createTextNode('Check for Updates')); }
-        await UI.dialog({ title: 'Update check failed', text: e.offline ? 'Internet is needed to check for updates. Connect and try again.' : (e.message || 'Could not check GitHub releases.'), icon: 'alert', iconType: 'err', actions: [{ label: 'OK', kind: 'primary', value: true }], cancelValue: true });
+        const msg = e.offline ? 'Internet is needed to check for updates. Connect and try again.' : (e.message || 'Could not check GitHub releases.');
+        const openPage = await UI.dialog({ title: 'Update check failed', text: msg, icon: 'alert', iconType: 'err', actions: [{ label: 'Close', kind: 'secondary', value: false }, { label: 'Open releases page', kind: 'primary', value: true }], cancelValue: false });
+        if (openPage) U.openLink(CONFIG.GITHUB_RELEASES);
       }
     }
     async function runOta() { await runOtaCheck(false); if (Nav.current() && Nav.current().name === 'updates') render(); }
@@ -16651,6 +16710,12 @@ window.V3 = V3;
    BOOT
    ===================================================================== */
 (async function boot() {
+  // Keep the reported app version in sync with the Android wrapper (prevents stale version after APK updates).
+  try {
+    const A = window.MemiCutAndroid;
+    if (A && typeof A.getVersionName === 'function') { const vn = String(A.getVersionName() || '').trim().replace(/^v/i, ''); if (vn) CONFIG.VERSION_NAME = vn; }
+    if (A && typeof A.getVersionCode === 'function') { const vc = parseInt(A.getVersionCode(), 10); if (vc > 0) CONFIG.VERSION_CODE = vc; }
+  } catch (e) { }
   const splash = document.getElementById('splash');
   const hideSplash = () => { if (!splash) return; splash.classList.add('out'); setTimeout(() => splash.remove(), 300); };
   try {

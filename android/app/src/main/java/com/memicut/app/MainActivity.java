@@ -6,6 +6,7 @@ import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
@@ -291,5 +292,36 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public String getEdition() { return BuildConfig.EDITION; }
+
+        @JavascriptInterface public String getVersionName() {
+            try { PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0); return pi.versionName == null ? "" : pi.versionName; }
+            catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface public int getVersionCode() {
+            try {
+                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                return (int) (Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode);
+            } catch (Exception e) { return 0; }
+        }
+
+        @JavascriptInterface public void openLink(final String url) {
+            if (url == null || url.trim().isEmpty()) return;
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    try {
+                        Intent fallback = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rabindra112-memeroll/MemiCut/releases/latest"));
+                        fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(fallback);
+                    } catch (Exception e2) {
+                        Toast.makeText(MainActivity.this, "No browser found to open this link.", Toast.LENGTH_LONG).show();
+                    }
+                }
+            });
+        }
     }
 }

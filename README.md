@@ -57,7 +57,13 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.1.0
+## ✨ What's new in v3.2.0
+
+**v3.2.0 — Update Center fix:**
+- **Version mismatch fixed** — the app now reports the real APK version (`3.2.0`, build 7) and syncs `versionName` / `versionCode` from the Android wrapper on every launch, so updates never show the wrong current version again.
+- **Clean update dialog** — release notes are shown as short, readable text inside a scrollable box instead of a huge raw-markdown wall; the **Later / Download APK** buttons stay visible on screen.
+- **Download link now works on Android** — "Download APK" uses a native `openLink` bridge that opens the direct GitHub APK URL in the phone's browser / download manager (instead of a `target=_blank` anchor that did nothing in WebView).
+- **Updates screen** — after checking, an update card stays on screen with **Download APK vX.Y.Z**, **Open release page**, and plain-text highlights; failed checks also offer "Open releases page".
 
 **v3.1.0 — Minimal Studio UI refresh (from tester feedback):**
 - Calmer **graphite + single cobalt** visual system: removed neon/purple gradients, glows and heavy shadows; flat surfaces, quieter typography, uppercase section labels.
@@ -140,7 +146,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.1.0.apk` and `MemiCut-Lite-v3.1.0.apk` (built by Actions).
+  - Latest stable release: `MemiMotion-v3.2.0.apk` and `MemiCut-Lite-v3.2.0.apk` (built by Actions).
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.
