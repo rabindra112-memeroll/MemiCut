@@ -288,7 +288,7 @@ textarea.input { resize: none; line-height: 22px; }
 .safe-ov { position: absolute; pointer-events: none; }
 .safe-ov i { position: absolute; background: rgba(230,18,30,.18); border: 1px dashed rgba(255,77,87,.65); }
 .grid-ov { position: absolute; pointer-events: none; background-image: linear-gradient(rgba(245,245,247,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(245,245,247,.22) 1px, transparent 1px); }
-.sel-box { position: absolute; border: 1.5px solid var(--secondary); pointer-events: none; transform-origin: 0 0; }
+.sel-box { position: absolute; top: 0; left: 0; border: 1.5px solid var(--secondary); pointer-events: none; transform-origin: 0 0; }
 .sel-box i { position: absolute; width: 12px; height: 12px; background: #fff; border: 2px solid var(--primary); border-radius: 50%; }
 .stage-tools { position: absolute; right: 6px; top: 6px; display: flex; flex-direction: column; gap: 4px; z-index: 3; }
 .stage-tools .ibtn { width: 40px; height: 40px; background: rgba(23,23,29,.85); border: 1px solid var(--border); border-radius: 10px; }
