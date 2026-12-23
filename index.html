@@ -987,8 +987,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.3.0',
-  VERSION_CODE: 8,
+  VERSION_NAME: '3.4.0',
+  VERSION_CODE: 9,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -1319,14 +1319,50 @@ const U = (() => {
   }
 
   /* ---------- wake lock & haptics ---------- */
-  let _wl = null;
+  let _wl = null, _awakeCount = 0;
   async function keepAwake(on) {
+    _awakeCount = Math.max(0, _awakeCount + (on ? 1 : -1));
+    const active = _awakeCount > 0;
     const A = android();
-    if (A && typeof A.keepAwake === 'function') { try { A.keepAwake(!!on); } catch (e) { } }
+    if (A && typeof A.keepAwake === 'function') { try { A.keepAwake(active); } catch (e) { } }
     try {
-      if (on && 'wakeLock' in navigator) _wl = await navigator.wakeLock.request('screen');
-      else if (!on && _wl) { await _wl.release(); _wl = null; }
+      if (active && 'wakeLock' in navigator) { if (!_wl) _wl = await navigator.wakeLock.request('screen'); }
+      else if (!active && _wl) { await _wl.release(); _wl = null; }
     } catch (e) { /* not supported */ }
+  }
+  /* Yields that keep working while the app is minimized/backgrounded (MessageChannel tasks are not timer-throttled). */
+  function tick() {
+    return new Promise((resolve) => {
+      if (!document.hidden) { setTimeout(resolve, 0); return; }
+      try {
+        const ch = new MessageChannel();
+        ch.port1.onmessage = () => { try { ch.port1.close(); } catch (e) { } resolve(); };
+        ch.port2.postMessage(0);
+      } catch (e) { setTimeout(resolve, 0); }
+    });
+  }
+  function backoff(ms = 2) {
+    return new Promise((resolve) => {
+      if (!document.hidden) { setTimeout(resolve, ms); return; }
+      tick().then(resolve);
+    });
+  }
+  let _expPct = -1, _expAt = 0;
+  function exportProgress(frac, text) {
+    const pct = clamp(Math.round((+frac || 0) * 100), 0, 100);
+    const now = Date.now();
+    if (pct !== 0 && pct !== 100 && (pct === _expPct || now - _expAt < 350)) return;
+    _expPct = pct; _expAt = now;
+    try { const A = android(); if (A && typeof A.exportProgress === 'function') A.exportProgress(pct, String(text || '')); } catch (e) { }
+  }
+  function exportDoneNotify(name) {
+    _expPct = -1; _expAt = 0;
+    try { const A = android(); if (A && typeof A.exportDone === 'function') A.exportDone(String(name || 'Video')); } catch (e) { }
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted' && document.hidden) {
+        new Notification('MemiCut — export complete', { body: (name || 'Video') + ' is ready. Open the app to save it.', tag: 'memicut-export' });
+      }
+    } catch (e) { }
   }
   function haptic(ms = 8) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { } }
 
@@ -1371,7 +1407,7 @@ const U = (() => {
   return {
     $, $$, h, append, clamp, lerp, round, uid, sleep, nextFrame, timecode, dur, bytes, debounce, throttle, clone,
     hashBlob, hashStr, hostDownloads, isApp, cubicBezier, ease, mulberry32, noise1, hash1, hexToRgb, hexTo01, rgbToHex, isHex,
-    b64ToBytes, bytesToB64, blobToB64, download, shareFile, pickFiles, openLink, keepAwake, haptic, deviceTier, online,
+    b64ToBytes, bytesToB64, blobToB64, download, shareFile, pickFiles, openLink, keepAwake, exportProgress, exportDoneNotify, tick, backoff, haptic, deviceTier, online,
     loadImage, canvas, canvasToBlob, emitter, hasDevanagari, graphemes, wordCount,
   };
 })();
@@ -3502,7 +3538,7 @@ const Codec = (() => {
           this.cur = this.queue.shift();
         }
         if (this.queue.length || this.done) break;
-        if (this.dec.decodeQueueSize > 8) { await new Promise(r => setTimeout(r, 2)); }
+        if (this.dec.decodeQueueSize > 8) { await U.backoff(2); }
         else await this._feed(6);
         if (++guard > 5000) break;
         if (this.err) throw this.err;
@@ -5654,12 +5690,12 @@ const Exporter = (() => {
         const vf = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
         venc.encode(vf, { keyFrame: i % kfEvery === 0 });
         vf.close();
-        while (venc.encodeQueueSize > 6) { await new Promise(r => setTimeout(r, 2)); if (encErr) throw encErr; }
+        while (venc.encodeQueueSize > 6) { await U.backoff(2); if (encErr) throw encErr; if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError'); }
         if (i % 8 === 0) {
           const frac = (i + 1) / total;
           const el = (performance.now() - t0) / 1000;
           onProgress(0.05 + frac * 0.9, frac > 0.02 ? el / frac * (1 - frac) : null, 'video');
-          await new Promise(r => setTimeout(r, 0));
+          await U.tick();
         }
       }
       await venc.flush();
@@ -5680,7 +5716,7 @@ const Exporter = (() => {
           data.set(L.subarray(o, o + m), 0); data.set(Rr.subarray(o, o + m), m);
           const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: m, numberOfChannels: 2, timestamp: Math.round(o / sr * 1e6), data });
           aenc.encode(ad); ad.close();
-          while (aenc.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 2));
+          while (aenc.encodeQueueSize > 8) await U.backoff(2);
           if (aerr) throw aerr;
         }
         await aenc.flush();
@@ -12666,7 +12702,10 @@ Ed.X = (() => {
     const go = h('button', { class: 'btn primary block', onclick: () => {
       KV.set('exportOpts', { res, fps, q, fast });
       sh.close();
-      setTimeout(() => Nav.go('exporting', { opts: { res, fps, quality: q, fast } }), 60);
+      const EQ = window.V3 && window.V3.ExportQueue;
+      if (!EQ) { UI.alert('Export unavailable', 'Export queue did not load. Restart the app and try again.', 'alert', 'err'); return; }
+      const job = EQ.add(p, { res, fps, quality: q, fast });
+      setTimeout(() => Nav.go('exporting', { jobId: job.id }), 60);
     } }, ic('export'), 'Export video');
     const frameBtn = h('button', { class: 'btn secondary block', onclick: async () => {
       frameBtn.disabled = true;
@@ -12689,77 +12728,127 @@ Ed.X = (() => {
   }
 
   Nav.register('exporting', (params) => {
-    const opts = params.opts || { res: 1080, fps: 30, quality: 1 };
-    let ctl = null, url = null, result = null, state = 'run';
-    const ring = UI.ring(0);
-    const stage = h('div', { class: 'muted', text: 'Taiyaari…' });
-    const eta = h('div', { class: 'mono t-cap muted' });
+    const EQ = window.V3 && window.V3.ExportQueue;
+    const jobId = params.jobId;
+    let mode = '', objUrl = '', disposed = false, poll = 0;
+    let ring = null, runStage = null, runEta = null;
     const body = h('div', { class: 'scroll' });
     const el = h('div', null, UI.topbar('Export', { onBack: () => Nav.back() }), body);
-    function showRun() {
+    const offs = [];
+    function job() { try { return (EQ && EQ.list().find(x => x.id === jobId)) || null; } catch (e) { return null; } }
+    function leave() {
+      const j = job();
+      if (j && (j.status === 'running' || j.status === 'queued')) UI.toast('Export continues in background — keep MemiCut in recent apps', { ms: 2800 });
+      Nav.back();
+    }
+    function buildRun() {
       body.innerHTML = '';
-      U.append(body, [h('div', { class: 'prog-wrap' }, ring, stage, eta,
-        UI.banner('warn', 'phone', 'Keep the screen on and don\'t close/minimize the app — export will stop.'),
-        h('button', { class: 'btn secondary', onclick: () => cancel() }, 'Cancel'))]);
+      ring = UI.ring(0);
+      runStage = h('div', { class: 'muted', text: 'Starting export…' });
+      runEta = h('div', { class: 'mono t-cap muted' });
+      U.append(body, [h('div', { class: 'prog-wrap' }, ring, runStage, runEta,
+        UI.banner('ok', 'export', 'Background export is ON — you can minimize the app, lock the screen or use other apps. Keep MemiCut in recent apps; swiping it away from recents stops the export.'),
+        h('div', { class: 't-cap muted', style: 'text-align:center;line-height:17px', text: 'You can also go back — the export keeps running in Export Queue and shows progress in the notification.' }),
+        h('button', { class: 'btn secondary', onclick: () => cancelJob() }, 'Cancel export'))]);
     }
-    async function cancel() {
-      if (state !== 'run') return;
-      if (!(await UI.confirm('Stop export?', 'Work done so far won\'t be saved.', 'Stop export', true))) return;
-      if (ctl) ctl.abort();
+    function updateRun(j) {
+      if (!ring) return;
+      ring.set(j.progress || 0);
+      const st = j.status === 'queued' ? 'Waiting in queue…' : (j.progress > 0.96 ? 'Finishing audio & MP4…' : 'Rendering & encoding video…');
+      if (runStage) runStage.textContent = st;
+      if (runEta) runEta.textContent = j.eta ? 'Time left ~' + U.dur(j.eta) : (j.status === 'running' ? 'Background export active' : '');
     }
-    async function run(o) {
-      const p = Session.p;
-      if (!p) { Nav.back(); return; }
-      state = 'run'; showRun();
-      ctl = new AbortController();
-      await U.keepAwake(true);
-      const t0 = performance.now();
-      try {
-        result = await Exporter.run(p, Object.assign({}, o, {
-          signal: ctl.signal,
-          onProgress: (f, e, st) => {
-            ring.set(f);
-            stage.textContent = { audio: 'Mixing audio…', video: 'Rendering & encoding video…', fast: 'Copying original video (no re-encode)…', done: 'Done!' }[st] || '';
-            eta.textContent = e ? 'Time left ~' + U.dur(e) : (st === 'video' ? 'Hardware encoder when available' : '');
-          },
-        }));
-        state = 'done';
-        showDone((performance.now() - t0) / 1000, o);
-      } catch (e) {
-        state = 'err';
-        if (e && e.name === 'AbortError') { UI.toast('Export cancelled'); Nav.back(); return; }
-        console.error(e);
-        ErrLog.add('export', e && e.message, e && e.stack);
-        const lower = Cat.RESOLUTIONS.filter(r => r < o.res).pop();
-        if (!e.fatal && lower) {
-          const v = await UI.dialog({ title: 'Export failed', text: 'On this phone, ' + o.res + 'p export didn\'t work. ' + lower + 'p instead?', icon: 'alert', iconType: 'warn', actions: [{ label: 'Go back', kind: 'secondary', value: false }, { label: lower + 'Try p', kind: 'primary', value: true }], cancelValue: false });
-          if (v) { run(Object.assign({}, o, { res: lower })); return; }
-        } else await UI.alert('Export failed', (e && e.message) || 'Something went wrong.', 'alert', 'err');
-        Nav.back();
-      } finally { ctl = null; U.keepAwake(false); }
+    async function cancelJob() {
+      if (!EQ || !jobId) return;
+      if (!(await UI.confirm('Cancel export?', 'Work done so far won\'t be saved.', 'Cancel export', true))) return;
+      EQ.cancel(jobId); draw();
     }
-    function showDone(secs, o) {
+    function buildEnd(j) {
       body.innerHTML = '';
-      url = URL.createObjectURL(result.blob);
-      const d = Exporter.outDims(Session.p, o.res);
-      const video = h('video', { src: url, controls: true, playsinline: true, style: 'width:100%;max-height:46vh;background:#000;border-radius:12px;display:block' });
+      const cancelled = j.status === 'cancelled';
+      U.append(body, [h('div', { class: 'prog-wrap' },
+        h('div', { class: 'em-ic', style: 'width:64px;height:64px;border-radius:18px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;margin:0 auto 6px;color:' + (cancelled ? 'var(--muted)' : 'var(--error)') }, ic(cancelled ? 'x' : 'alert')),
+        h('div', { class: 'h3', text: cancelled ? 'Export cancelled' : 'Export failed' }),
+        h('div', { class: 'muted', style: 'text-align:center', text: cancelled ? 'Nothing was saved. You can retry anytime.' : (j.error || 'Something went wrong.') }),
+        j.status === 'failed' || j.status === 'cancelled' ? h('button', { class: 'btn primary', onclick: () => { if (EQ) { EQ.retry(jobId); mode = ''; setTimeout(draw, 30); } } }, ic('refresh', 'sm'), 'Retry export') : null,
+        h('button', { class: 'btn secondary', onclick: () => Nav.back() }, 'Back'))]);
+    }
+    async function renderDone(j) {
+      body.innerHTML = '';
+      body.appendChild(h('div', { class: 'prog-wrap' }, h('div', { class: 'muted', text: 'Loading exported video…' })));
+      let rec = null;
+      try { rec = await EQ.result(jobId); } catch (e) { }
+      if (disposed) return;
+      if (!rec || !rec.blob) {
+        body.innerHTML = '';
+        U.append(body, [h('div', { class: 'prog-wrap' },
+          h('div', { class: 'h3', text: 'Export result missing' }),
+          h('div', { class: 'muted', style: 'text-align:center', text: 'The export finished but the saved file could not be read. Please retry.' }),
+          h('button', { class: 'btn primary', onclick: () => { EQ.retry(jobId); mode = ''; setTimeout(draw, 30); } }, ic('refresh', 'sm'), 'Retry export'),
+          h('button', { class: 'btn secondary', onclick: () => Nav.back() }, 'Back'))]);
+        return;
+      }
+      try { if (objUrl) URL.revokeObjectURL(objUrl); objUrl = URL.createObjectURL(rec.blob); } catch (e) { objUrl = ''; }
+      const name = rec.name || (Crea.safeName(j.name || 'MemiCut') + '.mp4');
+      const video = objUrl ? h('video', { src: objUrl, controls: true, playsinline: true, style: 'width:100%;max-height:46vh;background:#000;border-radius:12px;display:block' }) : null;
+      const sizeTxt = U.bytes(rec.blob.size || j.size || 0);
+      body.innerHTML = '';
       U.append(body, [h('div', { class: 'col pad', style: 'gap:12px;padding-top:8px;padding-bottom:16px' },
-        h('div', { class: 'row' }, h('span', { class: 'badge ok' }, ic('ok', 'xs'), 'Ready'), h('span', { class: 'muted', style: 'font-size:13px', text: `${d.w}×${d.h} · ${U.bytes(result.blob.size)} · ${U.dur(secs)} built in ` })),
-        result.passthrough ? h('div', { class: 'badge accent', style: 'align-self:flex-start' }, 'Fast passthrough — original quality, no re-encoding') : null,
+        h('div', { class: 'row' }, h('span', { class: 'badge ok' }, ic('ok', 'xs'), 'Ready'), h('span', { class: 'muted', style: 'font-size:13px', text: sizeTxt + ' · MP4' })),
+        j.passthrough ? h('div', { class: 'badge accent', style: 'align-self:flex-start' }, 'Fast passthrough — original quality, no re-encoding') : null,
         video,
-        h('button', { class: 'btn primary block', onclick: async () => { AIScreens.saved(await U.download(result.blob, result.name), U.isApp() ? 'Video saved to gallery (Movies/MemiCut)' : 'Saving video: ' + result.name); } }, ic('download'), 'Save to phone'),
-        h('button', { class: 'btn secondary block', onclick: () => Shell.shareBlob(result.blob, result.name, Session.p ? Session.p.name : 'Video') }, ic('share'), 'Share (WhatsApp, Instagram…)'),
+        h('button', { class: 'btn primary block', onclick: async () => { AIScreens.saved(await U.download(rec.blob, name), U.isApp() ? 'Video saved to gallery (Movies/MemiCut)' : 'Saving video: ' + name); } }, ic('download'), 'Save to phone'),
+        h('button', { class: 'btn secondary block', onclick: () => Shell.shareBlob(rec.blob, name, j.name || 'Video') }, ic('share'), 'Share (WhatsApp, Instagram…)'),
         h('button', { class: 'btn ghost block', onclick: () => Nav.back() }, ic('edit'), 'Back to editing'),
-        h('div', { class: 't-cap muted', style: 'text-align:center', text: U.isApp() ? 'Tip: After saving, the video is in Gallery → Movies/MemiCut.' : 'Tip: After saving, the file is in your Downloads folder.' }))]);
-      try { if (window.NextFeatures && NextFeatures.exportDone) NextFeatures.exportDone(result, Session.p); } catch (e) { }
+        h('div', { class: 't-cap muted', style: 'text-align:center', text: U.isApp() ? 'Tip: After saving, the video is in Gallery → Movies/MemiCut.' : 'Tip: The file is in your Downloads folder.' }))]);
+      try { if (window.NextFeatures && NextFeatures.exportDone) NextFeatures.exportDone({ blob: rec.blob, name }, Session.p); } catch (e) { }
     }
+    function draw() {
+      if (disposed) return;
+      if (!EQ || !jobId) { mode = 'missing'; body.innerHTML = ''; U.append(body, [h('div', { class: 'prog-wrap' }, h('div', { class: 'h3', text: 'Export not found' }), h('div', { class: 'muted', style: 'text-align:center', text: 'This export job is no longer available.' }), h('button', { class: 'btn secondary', onclick: () => Nav.back() }, 'Back'))]); return; }
+      const j = job();
+      if (!j) {
+        if (mode !== 'missing') { mode = 'missing'; body.innerHTML = ''; U.append(body, [h('div', { class: 'prog-wrap' }, h('div', { class: 'h3', text: 'Export finished or removed' }), h('div', { class: 'muted', style: 'text-align:center', text: 'Open Export Queue to see your finished exports.' }), h('button', { class: 'btn primary', onclick: () => Nav.go('exportqueue') }, ic('list', 'sm'), 'Open Export Queue'), h('button', { class: 'btn secondary', onclick: () => Nav.back() }, 'Back'))]); }
+        return;
+      }
+      if (j.status === 'queued' || j.status === 'running') {
+        if (mode !== 'run') { mode = 'run'; buildRun(); }
+        updateRun(j);
+      } else if (j.status === 'done') {
+        if (mode !== 'done') { mode = 'done'; renderDone(j); }
+      } else {
+        const key = j.status + '|' + (j.error || '');
+        if (mode !== key) { mode = key; buildEnd(j); }
+      }
+    }
+    const onVis = () => { if (!document.hidden) draw(); };
     return {
       el,
-      mount() { run(opts); },
-      unmount() { if (ctl) ctl.abort(); if (url) URL.revokeObjectURL(url); U.keepAwake(false); },
-      onBack() { if (state === 'run') { cancel(); return false; } },
+      mount() {
+        draw();
+        if (EQ) {
+          offs.push(EQ.on('progress', draw));
+          offs.push(EQ.on('change', draw));
+        }
+        document.addEventListener('visibilitychange', onVis);
+        offs.push(() => document.removeEventListener('visibilitychange', onVis));
+        poll = setInterval(draw, 700);
+      },
+      unmount() {
+        disposed = true;
+        clearInterval(poll);
+        offs.forEach(f => { try { f(); } catch (e) { } }); offs.length = 0;
+        if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (e) { } objUrl = ''; }
+        // Do NOT cancel or stop the foreground service here: export continues in the background queue.
+      },
+      onBack() {
+        const j = job();
+        if (j && (j.status === 'running' || j.status === 'queued')) UI.toast('Export continues in background — keep MemiCut in recent apps', { ms: 2800 });
+        // allow navigation; queue service keeps running
+      },
     };
   });
+
   return { open };
 })();
 
@@ -16376,40 +16465,51 @@ const V3 = (() => {
     // jobs from a previous session that were mid-export become queued again
     jobs.forEach(j => { if (j.status === 'running') { j.status = 'queued'; j.progress = 0; } });
     let running = false, currentCtl = null, curId = null;
+    const snapshots = new Map();   // jobId -> project clone at queue time (not persisted)
     const ev = U.emitter();
-    const persist = U.debounce(() => { try { KV.set('exportQueue', jobs.map(j => { const c = Object.assign({}, j); delete c.blob; return c; })); } catch (e) { } }, 350);
+    const persist = U.debounce(() => { try { KV.set('exportQueue', jobs.map(j => { const c = Object.assign({}, j); delete c.blob; delete c.project; return c; })); } catch (e) { } }, 350);
     function list() { return jobs.slice(); }
     function add(project, opts = {}) {
       const j = { id: U.uid('exq'), pid: project.id, name: project.name || 'Project', res: opts.res || 1080, fps: opts.fps || 30, quality: opts.quality === undefined ? 1 : opts.quality, fast: opts.fast !== false, status: 'queued', progress: 0, eta: null, at: Date.now(), error: '', size: 0, passthrough: false };
+      try { snapshots.set(j.id, U.clone(project)); } catch (e) { }
       jobs.push(j); persist(); ev.emit('change'); runLoop(); return j;
     }
-    function remove(id) { const j = jobs.find(x => x.id === id); if (!j) return; if (j.status === 'running') { if (curId === id && currentCtl) currentCtl.abort(); return; } jobs = jobs.filter(x => x.id !== id); DB.del('cache', 'qres:' + id).catch(() => { }); persist(); ev.emit('change'); }
-    function cancel(id) { if (curId === id && currentCtl) { currentCtl.abort(); return; } const j = jobs.find(x => x.id === id); if (j && j.status === 'queued') { j.status = 'cancelled'; persist(); ev.emit('change'); } }
-    function retry(id) { const j = jobs.find(x => x.id === id); if (!j) return; j.status = 'queued'; j.progress = 0; j.error = ''; persist(); runLoop(); }
+    function remove(id) { const j = jobs.find(x => x.id === id); if (!j) return; if (j.status === 'running') { if (curId === id && currentCtl) currentCtl.abort(); return; } jobs = jobs.filter(x => x.id !== id); snapshots.delete(id); DB.del('cache', 'qres:' + id).catch(() => { }); persist(); ev.emit('change'); }
+    function cancel(id) { if (curId === id && currentCtl) { currentCtl.abort(); return; } const j = jobs.find(x => x.id === id); if (j && (j.status === 'queued' || j.status === 'failed')) { j.status = 'cancelled'; persist(); ev.emit('change'); } }
+    function retry(id) { const j = jobs.find(x => x.id === id); if (!j) return; j.status = 'queued'; j.progress = 0; j.error = ''; j.eta = null; persist(); ev.emit('change'); runLoop(); }
+    async function result(id) { try { return await DB.get('cache', 'qres:' + id); } catch (e) { return null; } }
     async function runLoop() {
       if (running) return;
+      if (!jobs.some(x => x.status === 'queued')) return;
       running = true; ev.emit('change');
+      await U.keepAwake(true);
       try {
         for (;;) {
           const j = jobs.find(x => x.status === 'queued'); if (!j) break;
           curId = j.id; j.status = 'running'; j.progress = 0; j.eta = null; j.error = ''; persist(); ev.emit('change');
           try {
             if (Ed.p && Ed.p.id === j.pid && Ed.save && Ed.save.flush) { try { Ed.save.flush(); } catch (e) { } }
-            const p = (Session.p && Session.p.id === j.pid) ? Session.p : await Projects.load(j.pid);
+            const p = snapshots.get(j.id) || (Session.p && Session.p.id === j.pid ? Session.p : await Projects.load(j.pid));
             if (!p) throw new Error('Project not found.');
             currentCtl = new AbortController();
-            const res = await Exporter.run(p, { res: j.res, fps: j.fps, quality: j.quality, fast: j.fast, signal: currentCtl.signal, onProgress: (f, eta) => { j.progress = U.clamp(f, 0, 1); j.eta = eta; ev.emit('progress', j); persist(); } });
-            await DB.put('cache', 'qres:' + j.id, { blob: res.blob, name: res.name });
+            U.exportProgress(0, (p.name || j.name || 'Project') + ' · Starting…');
+            const res = await Exporter.run(p, { res: j.res, fps: j.fps, quality: j.quality, fast: j.fast, signal: currentCtl.signal, onProgress: (f, eta) => {
+              j.progress = U.clamp(f, 0, 1); j.eta = eta; ev.emit('progress', j); persist();
+              U.exportProgress(f, (p.name || j.name || 'Project') + (f < 1 ? ' · ' + Math.round(f * 100) + '%' : ' · Finishing…'));
+            } });
+            await DB.put('cache', 'qres:' + j.id, { blob: res.blob, name: res.name, at: Date.now() });
             j.status = 'done'; j.progress = 1; j.eta = 0; j.size = res.blob.size; j.passthrough = !!res.passthrough; j.name = p.name || j.name;
+            snapshots.delete(j.id);
             persist(); ev.emit('change');
-            try { UI.toast('Queued export ready: ' + (p.name || 'video') + ' — save it from Export Queue', { type: 'ok', ms: 3500, action: { label: 'Open', fn: () => Nav.go('exportqueue') } }); } catch (e) { }
+            U.exportDoneNotify(p.name || j.name || 'Video');
+            try { UI.toast('Export ready: ' + (p.name || 'video') + ' — save it from Export Queue', { type: 'ok', ms: 3500, action: { label: 'Open', fn: () => Nav.go('exportqueue') } }); } catch (e) { }
           } catch (e) {
             if (e && e.name === 'AbortError') { j.status = 'cancelled'; j.eta = null; }
             else { j.status = 'failed'; j.error = (e && e.message) || 'Export failed'; }
             persist(); ev.emit('change');
           } finally { currentCtl = null; curId = null; }
         }
-      } finally { running = false; ev.emit('change'); persist(); }
+      } finally { running = false; ev.emit('change'); persist(); U.keepAwake(false); }
     }
     async function download(id) {
       const j = jobs.find(x => x.id === id); if (!j) return;
@@ -16417,13 +16517,18 @@ const V3 = (() => {
       const r = await U.download(rec.blob, rec.name || (Crea.safeName(j.name) + '.mp4'));
       AIScreens.saved(r, U.isApp() ? 'Video saved to gallery (Movies/MemiCut)' : 'Video saved: ' + (rec.name || 'video.mp4'));
     }
-    return { list, add, remove, cancel, retry, download, runLoop, on: ev.on, isRunning: () => running, currentId: () => curId };
+    return { list, add, remove, cancel, retry, result, download, runLoop, on: ev.on, isRunning: () => running, currentId: () => curId };
   })();
-  function queueCurrentProject() {
+  function queueCurrentProject(opts = {}) {
     const p = Ed.p; if (!p) return;
     const last = KV.get('exportOpts', {});
     Ed.save && Ed.save.flush && Ed.save.flush();
-    const j = ExportQueue.add(p, { res: last.res || 1080, fps: last.fps || 30, quality: last.q === undefined ? 1 : last.q, fast: last.fast !== false });
+    const j = ExportQueue.add(p, {
+      res: opts.res || last.res || 1080,
+      fps: opts.fps || last.fps || 30,
+      quality: opts.quality !== undefined ? opts.quality : (last.q === undefined ? 1 : last.q),
+      fast: opts.fast !== undefined ? opts.fast : last.fast !== false,
+    });
     UI.toast('Added to Export Queue — it runs in the background', { type: 'ok', ms: 2400 });
     return j;
   }
@@ -16434,7 +16539,7 @@ const V3 = (() => {
     function render() {
       body.innerHTML = '';
       const jobs = ExportQueue.list().slice().reverse();
-      body.append(h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('export', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Export Queue' }), h('p', { text: 'Queue several projects and let them export one by one. Untouched clips use smart passthrough (seconds). Keep this page open or the app in the foreground.' }))));
+      body.append(h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('export', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Export Queue' }), h('p', { text: 'Queue several projects and let them export one by one. Untouched clips use smart passthrough (seconds). Background export is ON — minimize the app or lock the screen, just don\'t swipe MemiCut away from recent apps.' }))));
       if (!jobs.length) { body.appendChild(UI.empty('export', 'The queue is empty. Add one or more projects to export in the background.', h('button', { class: 'btn primary', onclick: addJobsSheet }, ic('plus'), 'Add project to queue'))); return; }
       const wrap = h('div', { class: 'col', style: 'gap:10px;padding:10px 16px 24px' });
       jobs.forEach(j => {
@@ -16783,6 +16888,8 @@ const V3 = (() => {
     } catch (e) { UI.alert('Could not open shared file', e.message || 'Try importing it from the editor instead.', 'alert', 'warn'); }
   }
 
+  function openExportQueue() { try { Nav.go('exportqueue'); } catch (e) { } }
+
   /* =================================================================
      BOOT HELPERS
      ================================================================= */
@@ -16811,7 +16918,9 @@ const V3 = (() => {
     if (!shEl || shEl.querySelector('.v3-queue-btn')) return;
     const footer = shEl.querySelector('.sh-f'); if (!footer) return;
     const exBtn = footer.querySelector('.btn.primary'); if (!exBtn) return;
+    const note = h('div', { class: 't-cap muted v3-queue-note', style: 'margin:2px 0 8px;text-align:center;line-height:16px', text: 'Export runs in the background — minimize the app or lock the screen. Keep MemiCut in recent apps; swiping it away stops the export.' });
     const qb = h('button', { class: 'btn secondary block v3-queue-btn', onclick: () => { queueCurrentProject(); const s = shEl; const closeBtn = s.querySelector('.sh-h .ibtn'); if (closeBtn) closeBtn.click(); setTimeout(() => Nav.go('exportqueue'), 120); } }, ic('list', 'sm'), 'Add to Export Queue (background)');
+    footer.insertBefore(note, footer.firstChild);
     footer.appendChild(qb);
   }
   // Editor sheet patches: keep old export sheet behavior + add CC & Cover shortcuts in the add sheet
@@ -16831,7 +16940,7 @@ const V3 = (() => {
     packOfEffect, packById, PACKS, effectAllowed, filterAllowed, promptPackForEffect, promptPackForFilter, installPack, removePack, packStorage, isInstalled,
     noteRecent, recents, favs, isFav, toggleFav, filterFxList, packHidden, makePackFiles,
     openAnimations, openMask, openChangeBg, openEnhance, openAudioCleanup, unlinkAudio, textBehind, objectPanel: openObjectPanel,
-    openCoverPicker, setProjectCover, pickProjectForCover, openCollageBuilder, ExportQueue, queueCurrentProject, legalDocs: LEGAL_DOCS, openReportFlow, onSharedFile,
+    openCoverPicker, setProjectCover, pickProjectForCover, openCollageBuilder, ExportQueue, queueCurrentProject, openExportQueue, legalDocs: LEGAL_DOCS, openReportFlow, onSharedFile,
     ANIMS_IN, ANIMS_LOOP, ANIMS_COMBO, QUICK_STYLES, applyQuickStyle, PHOTO_FILTERS, detectScenes, renderPhoto, drawPhotoBase, photoCssFilter, aiImageRequest,
   };
 })();

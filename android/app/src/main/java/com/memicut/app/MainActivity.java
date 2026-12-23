@@ -45,6 +45,7 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
     private static final int REQ_AUDIO = 1002;
+    private static final int REQ_NOTIF = 1003;
     private static final int MAX_SHARED_BYTES = 12 * 1024 * 1024;
 
     private WebView web;
@@ -52,6 +53,8 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingPermission;
     private String pendingSharedJson;
     private boolean pageLoaded = false;
+    private boolean pendingOpenExport = false;
+    private volatile boolean appVisible = true;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -98,6 +101,10 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 pageLoaded = true;
                 deliverShared();
+                if (pendingOpenExport) {
+                    pendingOpenExport = false;
+                    try { view.evaluateJavascript("(function(){try{if(window.V3&&V3.openExportQueue)V3.openExportQueue();}catch(e){}})()", null); } catch (Exception e) { }
+                }
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
@@ -126,7 +133,9 @@ public class MainActivity extends Activity {
             }
         });
 
-        handleShareIntent(getIntent());
+        Intent startIntent = getIntent();
+        if (startIntent != null && startIntent.getBooleanExtra("open_export", false)) pendingOpenExport = true;
+        handleShareIntent(startIntent);
         String asset = BuildConfig.APP_ASSET;
         web.loadUrl("file:///android_asset/" + asset);
     }
@@ -162,6 +171,11 @@ public class MainActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleShareIntent(intent);
+        if (intent != null && intent.getBooleanExtra("open_export", false)) {
+            if (pageLoaded && web != null) {
+                try { web.evaluateJavascript("(function(){try{if(window.V3&&V3.openExportQueue)V3.openExportQueue();}catch(e){}})()", null); } catch (Exception e) { }
+            } else pendingOpenExport = true;
+        }
     }
 
     private void handleShareIntent(Intent intent) {
@@ -217,7 +231,14 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        appVisible = true;
+        try { if (web != null) web.resumeTimers(); } catch (Exception e) { }
+    }
+
     @Override protected void onPause() {
+        appVisible = false;
         flushEditing();
         super.onPause();
     }
@@ -297,13 +318,35 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void keepAwake(final boolean on) {
             runOnUiThread(() -> {
                 try {
-                    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    if (on) {
+                        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            try { requestPermissions(new String[]{ Manifest.permission.POST_NOTIFICATIONS }, REQ_NOTIF); } catch (Exception pe) { }
+                        }
+                    } else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    // Keep the WebView renderer at high priority even while minimized so background export keeps rendering frames.
+                    try {
+                        if (web != null) {
+                            if (Build.VERSION.SDK_INT >= 26) {
+                                web.setRendererPriorityPolicy(on ? WebView.RENDERER_PRIORITY_IMPORTANT : WebView.RENDERER_PRIORITY_BOUND, false);
+                            }
+                            if (on) web.resumeTimers();
+                        }
+                    } catch (Exception re) { }
                     Intent svc = new Intent(MainActivity.this, ExportService.class);
                     if (on) { if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc); }
                     else stopService(svc);
                 } catch (Exception e) { }
             });
+        }
+
+        @JavascriptInterface public void exportProgress(final int percent, final String text) {
+            ExportService.updateProgress(percent, text);
+        }
+
+        @JavascriptInterface public void exportDone(final String name) {
+            if (appVisible) return;
+            runOnUiThread(() -> { try { ExportService.showDone(MainActivity.this, name); } catch (Exception e) { } });
         }
 
         @JavascriptInterface public void toast(final String msg) {

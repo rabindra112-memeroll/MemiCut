@@ -2694,40 +2694,51 @@ const V3 = (() => {
     // jobs from a previous session that were mid-export become queued again
     jobs.forEach(j => { if (j.status === 'running') { j.status = 'queued'; j.progress = 0; } });
     let running = false, currentCtl = null, curId = null;
+    const snapshots = new Map();   // jobId -> project clone at queue time (not persisted)
     const ev = U.emitter();
-    const persist = U.debounce(() => { try { KV.set('exportQueue', jobs.map(j => { const c = Object.assign({}, j); delete c.blob; return c; })); } catch (e) { } }, 350);
+    const persist = U.debounce(() => { try { KV.set('exportQueue', jobs.map(j => { const c = Object.assign({}, j); delete c.blob; delete c.project; return c; })); } catch (e) { } }, 350);
     function list() { return jobs.slice(); }
     function add(project, opts = {}) {
       const j = { id: U.uid('exq'), pid: project.id, name: project.name || 'Project', res: opts.res || 1080, fps: opts.fps || 30, quality: opts.quality === undefined ? 1 : opts.quality, fast: opts.fast !== false, status: 'queued', progress: 0, eta: null, at: Date.now(), error: '', size: 0, passthrough: false };
+      try { snapshots.set(j.id, U.clone(project)); } catch (e) { }
       jobs.push(j); persist(); ev.emit('change'); runLoop(); return j;
     }
-    function remove(id) { const j = jobs.find(x => x.id === id); if (!j) return; if (j.status === 'running') { if (curId === id && currentCtl) currentCtl.abort(); return; } jobs = jobs.filter(x => x.id !== id); DB.del('cache', 'qres:' + id).catch(() => { }); persist(); ev.emit('change'); }
-    function cancel(id) { if (curId === id && currentCtl) { currentCtl.abort(); return; } const j = jobs.find(x => x.id === id); if (j && j.status === 'queued') { j.status = 'cancelled'; persist(); ev.emit('change'); } }
-    function retry(id) { const j = jobs.find(x => x.id === id); if (!j) return; j.status = 'queued'; j.progress = 0; j.error = ''; persist(); runLoop(); }
+    function remove(id) { const j = jobs.find(x => x.id === id); if (!j) return; if (j.status === 'running') { if (curId === id && currentCtl) currentCtl.abort(); return; } jobs = jobs.filter(x => x.id !== id); snapshots.delete(id); DB.del('cache', 'qres:' + id).catch(() => { }); persist(); ev.emit('change'); }
+    function cancel(id) { if (curId === id && currentCtl) { currentCtl.abort(); return; } const j = jobs.find(x => x.id === id); if (j && (j.status === 'queued' || j.status === 'failed')) { j.status = 'cancelled'; persist(); ev.emit('change'); } }
+    function retry(id) { const j = jobs.find(x => x.id === id); if (!j) return; j.status = 'queued'; j.progress = 0; j.error = ''; j.eta = null; persist(); ev.emit('change'); runLoop(); }
+    async function result(id) { try { return await DB.get('cache', 'qres:' + id); } catch (e) { return null; } }
     async function runLoop() {
       if (running) return;
+      if (!jobs.some(x => x.status === 'queued')) return;
       running = true; ev.emit('change');
+      await U.keepAwake(true);
       try {
         for (;;) {
           const j = jobs.find(x => x.status === 'queued'); if (!j) break;
           curId = j.id; j.status = 'running'; j.progress = 0; j.eta = null; j.error = ''; persist(); ev.emit('change');
           try {
             if (Ed.p && Ed.p.id === j.pid && Ed.save && Ed.save.flush) { try { Ed.save.flush(); } catch (e) { } }
-            const p = (Session.p && Session.p.id === j.pid) ? Session.p : await Projects.load(j.pid);
+            const p = snapshots.get(j.id) || (Session.p && Session.p.id === j.pid ? Session.p : await Projects.load(j.pid));
             if (!p) throw new Error('Project not found.');
             currentCtl = new AbortController();
-            const res = await Exporter.run(p, { res: j.res, fps: j.fps, quality: j.quality, fast: j.fast, signal: currentCtl.signal, onProgress: (f, eta) => { j.progress = U.clamp(f, 0, 1); j.eta = eta; ev.emit('progress', j); persist(); } });
-            await DB.put('cache', 'qres:' + j.id, { blob: res.blob, name: res.name });
+            U.exportProgress(0, (p.name || j.name || 'Project') + ' · Starting…');
+            const res = await Exporter.run(p, { res: j.res, fps: j.fps, quality: j.quality, fast: j.fast, signal: currentCtl.signal, onProgress: (f, eta) => {
+              j.progress = U.clamp(f, 0, 1); j.eta = eta; ev.emit('progress', j); persist();
+              U.exportProgress(f, (p.name || j.name || 'Project') + (f < 1 ? ' · ' + Math.round(f * 100) + '%' : ' · Finishing…'));
+            } });
+            await DB.put('cache', 'qres:' + j.id, { blob: res.blob, name: res.name, at: Date.now() });
             j.status = 'done'; j.progress = 1; j.eta = 0; j.size = res.blob.size; j.passthrough = !!res.passthrough; j.name = p.name || j.name;
+            snapshots.delete(j.id);
             persist(); ev.emit('change');
-            try { UI.toast('Queued export ready: ' + (p.name || 'video') + ' — save it from Export Queue', { type: 'ok', ms: 3500, action: { label: 'Open', fn: () => Nav.go('exportqueue') } }); } catch (e) { }
+            U.exportDoneNotify(p.name || j.name || 'Video');
+            try { UI.toast('Export ready: ' + (p.name || 'video') + ' — save it from Export Queue', { type: 'ok', ms: 3500, action: { label: 'Open', fn: () => Nav.go('exportqueue') } }); } catch (e) { }
           } catch (e) {
             if (e && e.name === 'AbortError') { j.status = 'cancelled'; j.eta = null; }
             else { j.status = 'failed'; j.error = (e && e.message) || 'Export failed'; }
             persist(); ev.emit('change');
           } finally { currentCtl = null; curId = null; }
         }
-      } finally { running = false; ev.emit('change'); persist(); }
+      } finally { running = false; ev.emit('change'); persist(); U.keepAwake(false); }
     }
     async function download(id) {
       const j = jobs.find(x => x.id === id); if (!j) return;
@@ -2735,13 +2746,18 @@ const V3 = (() => {
       const r = await U.download(rec.blob, rec.name || (Crea.safeName(j.name) + '.mp4'));
       AIScreens.saved(r, U.isApp() ? 'Video saved to gallery (Movies/MemiCut)' : 'Video saved: ' + (rec.name || 'video.mp4'));
     }
-    return { list, add, remove, cancel, retry, download, runLoop, on: ev.on, isRunning: () => running, currentId: () => curId };
+    return { list, add, remove, cancel, retry, result, download, runLoop, on: ev.on, isRunning: () => running, currentId: () => curId };
   })();
-  function queueCurrentProject() {
+  function queueCurrentProject(opts = {}) {
     const p = Ed.p; if (!p) return;
     const last = KV.get('exportOpts', {});
     Ed.save && Ed.save.flush && Ed.save.flush();
-    const j = ExportQueue.add(p, { res: last.res || 1080, fps: last.fps || 30, quality: last.q === undefined ? 1 : last.q, fast: last.fast !== false });
+    const j = ExportQueue.add(p, {
+      res: opts.res || last.res || 1080,
+      fps: opts.fps || last.fps || 30,
+      quality: opts.quality !== undefined ? opts.quality : (last.q === undefined ? 1 : last.q),
+      fast: opts.fast !== undefined ? opts.fast : last.fast !== false,
+    });
     UI.toast('Added to Export Queue — it runs in the background', { type: 'ok', ms: 2400 });
     return j;
   }
@@ -2752,7 +2768,7 @@ const V3 = (() => {
     function render() {
       body.innerHTML = '';
       const jobs = ExportQueue.list().slice().reverse();
-      body.append(h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('export', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Export Queue' }), h('p', { text: 'Queue several projects and let them export one by one. Untouched clips use smart passthrough (seconds). Keep this page open or the app in the foreground.' }))));
+      body.append(h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('export', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Export Queue' }), h('p', { text: 'Queue several projects and let them export one by one. Untouched clips use smart passthrough (seconds). Background export is ON — minimize the app or lock the screen, just don\'t swipe MemiCut away from recent apps.' }))));
       if (!jobs.length) { body.appendChild(UI.empty('export', 'The queue is empty. Add one or more projects to export in the background.', h('button', { class: 'btn primary', onclick: addJobsSheet }, ic('plus'), 'Add project to queue'))); return; }
       const wrap = h('div', { class: 'col', style: 'gap:10px;padding:10px 16px 24px' });
       jobs.forEach(j => {
@@ -3101,6 +3117,8 @@ const V3 = (() => {
     } catch (e) { UI.alert('Could not open shared file', e.message || 'Try importing it from the editor instead.', 'alert', 'warn'); }
   }
 
+  function openExportQueue() { try { Nav.go('exportqueue'); } catch (e) { } }
+
   /* =================================================================
      BOOT HELPERS
      ================================================================= */
@@ -3129,7 +3147,9 @@ const V3 = (() => {
     if (!shEl || shEl.querySelector('.v3-queue-btn')) return;
     const footer = shEl.querySelector('.sh-f'); if (!footer) return;
     const exBtn = footer.querySelector('.btn.primary'); if (!exBtn) return;
+    const note = h('div', { class: 't-cap muted v3-queue-note', style: 'margin:2px 0 8px;text-align:center;line-height:16px', text: 'Export runs in the background — minimize the app or lock the screen. Keep MemiCut in recent apps; swiping it away stops the export.' });
     const qb = h('button', { class: 'btn secondary block v3-queue-btn', onclick: () => { queueCurrentProject(); const s = shEl; const closeBtn = s.querySelector('.sh-h .ibtn'); if (closeBtn) closeBtn.click(); setTimeout(() => Nav.go('exportqueue'), 120); } }, ic('list', 'sm'), 'Add to Export Queue (background)');
+    footer.insertBefore(note, footer.firstChild);
     footer.appendChild(qb);
   }
   // Editor sheet patches: keep old export sheet behavior + add CC & Cover shortcuts in the add sheet
@@ -3149,7 +3169,7 @@ const V3 = (() => {
     packOfEffect, packById, PACKS, effectAllowed, filterAllowed, promptPackForEffect, promptPackForFilter, installPack, removePack, packStorage, isInstalled,
     noteRecent, recents, favs, isFav, toggleFav, filterFxList, packHidden, makePackFiles,
     openAnimations, openMask, openChangeBg, openEnhance, openAudioCleanup, unlinkAudio, textBehind, objectPanel: openObjectPanel,
-    openCoverPicker, setProjectCover, pickProjectForCover, openCollageBuilder, ExportQueue, queueCurrentProject, legalDocs: LEGAL_DOCS, openReportFlow, onSharedFile,
+    openCoverPicker, setProjectCover, pickProjectForCover, openCollageBuilder, ExportQueue, queueCurrentProject, openExportQueue, legalDocs: LEGAL_DOCS, openReportFlow, onSharedFile,
     ANIMS_IN, ANIMS_LOOP, ANIMS_COMBO, QUICK_STYLES, applyQuickStyle, PHOTO_FILTERS, detectScenes, renderPhoto, drawPhotoBase, photoCssFilter, aiImageRequest,
   };
 })();

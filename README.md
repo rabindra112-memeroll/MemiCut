@@ -57,7 +57,15 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.3.0
+## ✨ What's new in v3.4.0
+
+**v3.4.0 — True background video export:**
+- **Minimize & keep exporting** — the normal **Export video** button now runs through the persistent Export Queue backed by an Android foreground service (`ExportService`) with partial WakeLock, live progress notification and WebView high-priority renderer policy. You can minimize the app, lock the screen or switch apps while encoding continues.
+- **Keep it in recent apps** — don't swipe MemiCut / Memi Motion away from recent apps; removing it from recents stops the export (the ongoing notification explains this too).
+- **Leave the export screen safely** — pressing Back on the progress screen no longer cancels the export; it keeps running in the background and appears in **Export Queue** when finished. A completion notification opens Export Queue directly (or shows "Export complete — tap to save it").
+- **Persistent results + job snapshots** — finished exports are stored in app cache with **Save to phone / Share** in Export Queue; each job snapshots the project at queue time so editing while an export runs can't change the running export. Cancel/failure offers Retry.
+- **Better background rendering loop** — export loop uses MessageChannel-based yields instead of timer waits (which Android/Chrome throttle in the background), so encoding doesn't crawl when hidden; overlapping jobs share one wake lock safely.
+- **Smart Passthrough still works** for untouched single clips (copies original video in seconds).
 
 **v3.3.0 — Draft safety & update-proof projects:**
 - **Never lose an edit** — project changes are autosaved + journaled continuously; switching apps, a phone call, locking the screen, or closing the app flushes the draft and resume point first (web visibility/pagehide + Android `onPause`/`onStop` bridge).
@@ -119,6 +127,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 - **AI Thumbnail Maker** (both editions) — Prompt Builder (offline): title/kicker, 5 layouts, 6 expressions, 6 palettes + custom colours, character image (mandatory), auto brand detection + logo refs, style ref, live 16:9 SVG preview, detailed prompt + numbered attachment checklist, fix-prompt chips, history, draft autosave, copy / open ChatGPT / open Gemini. **Direct Gemini image generation** with your own free key, download PNG, set as project cover, edit in Photo Editor; falls back cleanly to Prompt Builder.
 - **Audio Cleanup**: noise reduction, auto volume level, 80 Hz low cut, silence detection + trim start/end + markers.
 - **Favorites / Recents / Search** in Effects, CC/XML and Store.
+- **Background export** — Android foreground service (`ExportService`) + partial WakeLock + live progress/completion notification keeps export running when minimized or screen locked; removing the app from recents stops it.
 - **Export performance**
   - **Smart passthrough** for untouched single clips (copies original H.264/AAC without re-encoding — 1m30s clip in seconds instead of minutes).
   - Hardware-first encoder probing (`prefer-hardware`) with profile fallbacks, Fast (realtime/constant) vs Quality mode.
@@ -153,7 +162,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.3.0.apk` and `MemiCut-Lite-v3.3.0.apk` (built by Actions).
+  - Latest stable release: `MemiMotion-v3.4.0.apk` and `MemiCut-Lite-v3.4.0.apk` (built by Actions).
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.
