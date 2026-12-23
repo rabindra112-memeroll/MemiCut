@@ -330,6 +330,8 @@ const NextFeatures = (() => {
           linkRow('youtube', 'YouTube — Backup channel', '@rdmanhwarecaps · subscribe', CONFIG.LINKS.youtubeBackup),
           linkRow('instagram', 'Instagram', '@gunxplains', CONFIG.LINKS.instagram),
           linkRow('globe', 'GitHub', '@rabindra112-memeroll', CONFIG.LINKS.github),
+          linkRow('send', 'Telegram — Updates channel', '@MemiCutUpdates · releases, APKs & news', CONFIG.LINKS.telegram),
+          CONFIG.LINKS.telegramChat ? linkRow('send', 'Telegram — Community group', 'Beta testing, bugs & feedback', CONFIG.LINKS.telegramChat) : null,
           linkRow('send', 'Discord server', 'Join for updates, help & bug reports', CONFIG.LINKS.discord),
           actionRow('star', 'Star on GitHub', 'rabindra112-memeroll/MemiCut', () => U.openLink(CONFIG.LINKS.repo))),
         h('div', { class: 'group-h', text: 'Tools & Downloads' }),

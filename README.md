@@ -159,6 +159,19 @@ The Discord server has four MemiCut channels. Each one gets only the content rel
 
 Tested locally without secrets: `bot` steps skip cleanly when a secret is empty, so CI never fails before setup. `tools/discord_notify.py updates|website|app|app-ci|website-ci --dry-run` prints the exact payloads.
 
+### Telegram channel + community group + bot
+- **Channel:** [@MemiCutUpdates](https://t.me/MemiCutUpdates) — release posts (APKs + web links + highlights), website update posts, CI build notices.
+- **Community group:** [MemiCut Community](https://t.me/+3r-lhJDE7ksxMjk1) — discussion, beta testing & bug reports; linked as the channel's Discussion group.
+- **Bot:** [@MemiCutOfficialBot](https://t.me/MemiCutOfficialBot) — admin in channel (Manage Messages) and group (admin with access to messages).
+
+| Event | Telegram target | Script |
+|---|---|---|
+| Release tag `v*` | Channel: full release post · Group: compact release post | `tools/telegram_notify.py updates` / `group-release` |
+| Website source push to `main` | Channel: website updated post | `tools/telegram_notify.py website-ci` |
+| Manual APK workflow run | Channel: APK CI build passed | `tools/telegram_notify.py app-ci` |
+
+GitHub secrets: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID` (`@MemiCutUpdates`), `TELEGRAM_GROUP_ID` (`-1005694580103`); repo variable `TELEGRAM_CHANNEL_LINK` (`https://t.me/MemiCutUpdates`). Token/IDs are read only from env; dry-run with `TELEGRAM_BOT_TOKEN=... TELEGRAM_CHAT_ID=@MemiCutUpdates python3 tools/telegram_notify.py updates --dry-run`.
+
 ## 🛠 Build from source
 
 ```bash
@@ -202,6 +215,8 @@ Edit only `source/src/*`, then run `python3 source/build.py`; never hand-edit ge
 - MemiCut Lite and Memi Motion are independent apps, not affiliated with or endorsed by Alight Motion, CapCut, InShot, Canva, PicsArt, PixelLab, Wink, Google or YouTube. All trademarks belong to their owners.
 
 ## 🔗 Links
+- **Telegram updates channel:** https://t.me/MemiCutUpdates
+- **Telegram community group (beta testing, bugs & feedback):** https://t.me/+3r-lhJDE7ksxMjk1
 - YouTube main: https://youtube.com/@gunxplains
 - YouTube backup: https://youtube.com/@rdmanhwarecaps
 - Instagram: https://www.instagram.com/gunxplains
