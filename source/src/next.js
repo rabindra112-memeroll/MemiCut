@@ -151,8 +151,10 @@ const NextFeatures = (() => {
     if (!rel) return { status: 'none', current, latest: current, release: null };
     const latest = releaseVersion(rel) || current;
     if (cmpVer(latest, current) <= 0) return { status: 'latest', current, latest, release: rel };
-    const apk = findAsset(rel, (n) => /\.apk$/i.test(n)) || ((rel.assets || []).find(a => /\.apk$/i.test(a.name || '')) || null);
-    const apkAsset = findAsset(rel, (n) => /\.apk$/i.test(n));
+    // Pick the APK that matches this edition (MemiCut Lite vs Memi Motion) when a release has both.
+    const apkAsset = findAsset(rel, (n) => /\.apk$/i.test(n) && (CONFIG.IS_LITE ? /lite/i.test(n) : /motion/i.test(n)))
+      || findAsset(rel, (n) => /\.apk$/i.test(n) && !/lite/i.test(n))
+      || findAsset(rel, (n) => /\.apk$/i.test(n));
     const url = (apkAsset && apkAsset.browser_download_url) || rel.html_url;
     return { status: 'update', current, latest, release: rel, url, apkUrl: apkAsset ? apkAsset.browser_download_url : '', notes: String(rel.body || '').slice(0, 1200), htmlUrl: rel.html_url };
   }

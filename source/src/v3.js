@@ -2912,6 +2912,8 @@ const V3 = (() => {
      ================================================================= */
   async function onSharedFile(json) {
     try {
+      // wait until boot has initialised navigation (the bridge may fire onPageFinished slightly early)
+      for (let i = 0; i < 60; i++) { if (Nav.current() && document.querySelector('.screen')) break; await U.sleep(150); }
       const o = typeof json === 'string' ? JSON.parse(json) : json; if (!o || !o.data) return;
       const bin = U.b64ToBytes(o.data);
       const file = new File([bin], o.name || 'shared-file', { type: o.mime || '' });
