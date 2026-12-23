@@ -692,3 +692,12 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Community CC submission uses XML file sharing + admin import for now (no new Supabase table).
 - Bluetooth/other advanced local AI not added; image generation relies on user's Gemini key/model availability.
 - APK signing in CI uses debug keystore for sideload; replace with own keystore for store uploads.
+
+### R2. Release status (2026-12-23)
+- Web deployed on GitHub Pages: `https://rabindra112-memeroll.github.io/MemiCut/` (Memi Motion) and `/lite.html` (MemiCut Lite); `/packs/*.json` live. Verified live pages boot with 0 console errors and update check reports 3.0.0 latest.
+- APKs built locally with Android SDK 35 / build-tools 35.0.0 / Gradle 8.9 / JDK 21 after SDK packages downloaded to `/data/tmp/opencode/android-sdk`:
+  - `MemiMotion-v3.0.0.apk` (5.3 MB, `com.memimotion.app`, label Memi Motion, minSdk 29, target 35)
+  - `MemiCut-Lite-v3.0.0.apk` (5.3 MB, `com.memicut.lite`, label MemiCut Lite, minSdk 29, target 35)
+  - Both R8 minified, single flavor asset via `src/<flavor>/assets`, debug-keystore signed.
+- GitHub Release v3.0.0 published (stable, latest) with both APKs + SHA256SUMS.txt; tag moved to final commit `8725420`.
+- `.github/workflows/build-apk.yml` could not be pushed with the current gh token (OAuth scopes: gist, read:org, repo — missing `workflow`). Workflow template committed at `android/build-apk.workflow.yml`; enable CI by copying to `.github/workflows/build-apk.yml` via GitHub web UI or after `gh auth refresh -s workflow`.
