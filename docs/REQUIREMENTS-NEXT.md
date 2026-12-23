@@ -781,3 +781,8 @@ Interpretation — **Object tool = universal layer/object selection & management
 - ExportQueue: project snapshot map per job (edits after starting/queuing don't affect running job), `result(id)` accessor, retry clears state, snapshots deleted on done/remove; `queueCurrentProject(opts)` override support; export sheet shows background note.
 - Android: `keepAwake(on)` now calls `WebView.setRendererPriorityPolicy(RENDERER_PRIORITY_IMPORTANT / BOUND, false)` + `web.resumeTimers()` so WebView renderer keeps high priority while minimized; ExportService done notification opens app with extra `open_export=true`; MainActivity handles pending/open_export intents and routes to `V3.openExportQueue()`; swiping from recents still stops service via `onTaskRemoved` (as user requested).
 - Playwright verified with simulated hidden document + navigation: direct Export starts job, leaving to Home while running, completes via MessageChannel tick/backoff, native calls `keepAwake true/false`, progress + exportDone, Export Queue shows Done + Save to phone, job-bound done screen shows video preview + Save + Share; 0 errors. Local gradle assembleLiteRelease passed.
+
+### R15. v3.4.0 released & verified (2026-12-23)
+- Tag `v3.4.0` workflow run 51308443405 success; assets `MemiMotion-v3.4.0.apk` (5.56 MB), `MemiCut-Lite-v3.4.0.apk` (5.56 MB), `SHA256SUMS.txt`; signing cert unchanged (`5469bf10…`).
+- Embedded web app reports `VERSION_NAME: '3.4.0'`, `VERSION_CODE: 9`; live GitHub Pages updated (background export banner/queue present).
+- Discord updates/website/app 204; Telegram channel + group 200; release notes updated with background-export changelog.
