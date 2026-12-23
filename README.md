@@ -5,7 +5,7 @@
 <p align="center">
   <a href="https://github.com/rabindra112-memeroll/MemiCut/releases/latest"><img alt="GitHub release" src="https://img.shields.io/github/v/release/rabindra112-memeroll/MemiCut?label=release&color=2563EB"></a>
   <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-22D3EE?logo=android&logoColor=white">
-  <img alt="APK size" src="https://img.shields.io/badge/APK-5.3%20MB-34D399">
+  <img alt="APK size" src="https://img.shields.io/badge/APK-Motion%205.4%20MB%20%C2%B7%20Lite%201.1%20MB-34D399">
   <img alt="Offline" src="https://img.shields.io/badge/offline-works-34D399">
   <a href="https://github.com/rabindra112-memeroll/MemiCut/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/rabindra112-memeroll/MemiCut?color=FBBF24"></a>
 </p>
@@ -21,7 +21,7 @@
 
 | Edition | Live web app | What it is |
 |---|---|---|
-| **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | Light editor for older / low-RAM phones: **Simple + Pro-lite** only (no Motion mode), bundled light effects, basic Photo Editor, light packs only. |
+| **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | **~1.1 MB APK** for older / low-RAM phones: **Simple + Pro-lite** only (no Motion mode), bundled light effects, Photo Editor (crop, adjust, filters, effects, text, auto enhance, stickers, collage, templates), light packs only. Skips the 3.5 MB local AI models (BG Remover/Upscaler) and Motion Lab to stay tiny. |
 | **Memi Motion** | [`index.html`](https://rabindra112-memeroll.github.io/MemiCut/) | Full Alight Motion-style editor: **Simple + Pro + Motion**, Motion Lab, up to 16 effects per layer, XML/CC library + Alight Motion XML importer, all downloadable Alight Motion & CapCut-style packs, advanced Photo Editor and AI Thumbnail Maker. |
 
 Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (built automatically by GitHub Actions) and are compatible with Obtainium / direct download.
@@ -57,7 +57,15 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.4.0
+## ✨ What's new in v3.5.0
+
+**v3.5.0 — MemiCut Lite is now truly light (~1.1 MB vs ~5.4 MB):**
+- **Why they were the same size before** — both APKs embedded the same single-file app plus the full offline AI model stack: TensorFlow.js (~1.5 MB), U²-Net background remover (~3 MB) and ESRGAN ×2/×4 upscalers (~2.4 MB). Lite only hid features at runtime, so the bytes were identical.
+- **Lite now strips those models from the build** — `lite.html` drops from 9.1 MB to 2.1 MB; compressed APK drops from **5.56 MB to ~1.1 MB** on device. Memi Motion stays ~5.4 MB with the full AI stack.
+- **Lite keeps the light editor** — video editor (Simple + Pro-lite), light packs, Photo Editor (crop, adjust, filters, effects, text, Auto Enhance, stickers, collage, canvas templates), AI Thumbnail Maker (Gemini), XML/CC, Smart Cut, background export, draft safety & auto-update.
+- **Motion-only features are clearly marked in Lite** — offline **BG Remover**, **Image Upscaler**, **Motion Lab**, **Portrait Retouch**, **Clone Eraser**, **AI Photo Edits**, XML/CC heavy packs and 16-effect stacks stay in Memi Motion. Lite buttons/tiles for local AI tools are removed and old routes show a friendly “Available in Memi Motion” note.
+- **Lite About licences** no longer list TFJS/U²-Net/ESRGAN since those libraries are not bundled in Lite.
+- Both editions still share the same signing key and update directly over older installs without losing projects/media.
 
 **v3.4.0 — True background video export:**
 - **Minimize & keep exporting** — the normal **Export video** button now runs through the persistent Export Queue backed by an Android foreground service (`ExportService`) with partial WakeLock, live progress notification and WebView high-priority renderer policy. You can minimize the app, lock the screen or switch apps while encoding continues.
@@ -141,8 +149,8 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 - Adjust: brightness, contrast, saturation, exposure, temperature, tint, vibrance, sharpen (preview + export parity).
 - 14 filters + all 12 CapCut filter pack presets, 8 photo effects (Soft Glow, Dream Blur, Vignette, Film Grain, Light Leak, Neon Edge, Retro Fade).
 - Text layer engine: 7 styles (Plain, Outline, Neon, Gradient, 3D, Comic, Curved), 7 fonts, colour/accent, drag on photo; emoji stickers (+ extras from pack).
-- **Remove BG** (offline U²-Net) + **Change BG** colour/blur original/photo, PNG transparency export.
-- **Auto Enhance** (histogram-based exposure/contrast/colour/sharpen), Upscale ×2/×4 (ESRGAN), **Portrait Retouch** (skin smooth, brighten, denoise, sharpen) and **Clone/Heal + Blur spot Object Eraser** in Memi Motion.
+- **Remove BG** (offline U²-Net, Memi Motion only) + **Change BG** colour/blur original/photo, PNG transparency export (Chroma Key + Change BG work in both editions).
+- **Auto Enhance** (histogram-based exposure/contrast/colour/sharpen) in both editions; Upscale ×2/×4 (ESRGAN), **Portrait Retouch** (skin smooth, brighten, denoise, sharpen) and **Clone/Heal + Blur spot Object Eraser** in Memi Motion only.
 - **AI Photo Edits** (Gemini own key, Memi Motion): object remove, background replace, expand, enhance, anime restyle; explicit tap only, offline tools unaffected.
 - **Collage Maker** (2–9 photos, 7 grids, 4 canvas ratios, spacing, radius, background) and **Sizes/Templates** (YouTube Thumbnail, Insta Post/Story, Reels, Meme).
 - Saved photo projects + recent list in IndexedDB; export JPG/PNG up to 4K.
@@ -152,7 +160,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 - Two flavors: `motion` (`com.memimotion.app`, Memi Motion) and `lite` (`com.memicut.lite`, MemiCut Lite), R8 minify + resource shrink.
 - GitHub Actions workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) (copy kept at [`android/build-apk.workflow.yml`](android/build-apk.workflow.yml)): builds both web apps → copies flavor assets → sets up JDK 17 + Gradle 8.9 → builds both R8-minified APKs → verifies & uploads artifacts. On `v*` tags it attaches `MemiMotion-vX.Y.Z.apk`, `MemiCut-Lite-vX.Y.Z.apk` and `SHA256SUMS.txt` to a stable GitHub Release. It can also be run manually from the **Actions** tab (`workflow_dispatch`). Version names are read dynamically from `android/app/build.gradle`.
 - Release APKs are debug-keystore-signed for sideloading. For store publishing, replace signing config with your own keystore secrets.
-- CI verified: manual `workflow_dispatch` run [51253555441](https://github.com/rabindra112-memeroll/MemiCut/actions/runs/51253555441) built both APKs successfully (~1m 26s), producing the same 5.3 MB artifacts.
+- CI verified: manual `workflow_dispatch` run [51253555441](https://github.com/rabindra112-memeroll/MemiCut/actions/runs/51253555441) built both APKs successfully (~1m 26s); since v3.5.0 the Lite APK is ~1.1 MB and Memi Motion ~5.4 MB.
 
 ## 📱 Install / try
 
@@ -162,7 +170,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.4.0.apk` and `MemiCut-Lite-v3.4.0.apk` (built by Actions).
+  - Latest stable release: `MemiMotion-v3.5.0.apk` (~5.4 MB) and `MemiCut-Lite-v3.5.0.apk` (~1.1 MB) (built by Actions).
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.

@@ -484,7 +484,7 @@ const V3 = (() => {
     function render() {
       body.innerHTML = '';
       body.append(
-        h('div', { class: 't-cap muted', text: 'Works best with a cutout: apply Chroma Key (green screen), BG Remove (photo), or Mask with invert. Change BG draws a new background behind this layer.' }),
+        h('div', { class: 't-cap muted', text: LITE ? 'Works best with a cutout: apply Chroma Key (green screen) or Mask with invert. Change BG draws a new background behind this layer.' : 'Works best with a cutout: apply Chroma Key (green screen), BG Remove (photo), or Mask with invert. Change BG draws a new background behind this layer.' }),
         UI.chips([{ value: 'none', label: 'Off' }, { value: 'color', label: 'Colour' }, { value: 'blur', label: 'Blur' }, { value: 'image', label: 'Photo' }], cb.type, async (v) => {
           if (v === 'image' && !cb.media) {
             const fs = await U.pickFiles('image/*', false); if (!fs.length) { render(); return; }
@@ -497,10 +497,13 @@ const V3 = (() => {
         cb.type === 'image' ? h('div', { class: 'row' }, h('button', { class: 'btn secondary sm', onclick: async () => { const fs = await U.pickFiles('image/*', false); if (!fs.length) return; try { const m = await Media.importFile(fs[0], { kind: 'image' }); Ed.edit(() => { cb.type = 'image'; cb.media = m.hash; }); Ed.changed(); render(); } catch (e) { UI.toast(e.message, { type: 'err' }); } } }, ic('image', 'sm'), 'Choose background'), cb.media ? h('span', { class: 'badge ok' }, 'Photo set') : null) : null,
         h('div', { class: 'row' }, h('button', { class: 'btn secondary sm', onclick: async () => {
           const l2 = Ed.layer(); if (!l2) return;
-          if (l2.type === 'image' && l2.media) { Nav.go('bgremove', { hash: l2.media, layerId: l2.id }); sh.close(); }
+          if (l2.type === 'image' && l2.media) {
+            if (LITE) { UI.toast('Photo BG Remove is in Memi Motion — MemiCut Lite skips the AI model. Chroma Key works on video.', { ms: 3000 }); return; }
+            Nav.go('bgremove', { hash: l2.media, layerId: l2.id }); sh.close();
+          }
           else if (l2.type === 'video') { Ed.closePanel(true); try { Ed.P.effects('key'); } catch (e) { } UI.toast('Add Chroma Key on a green-screen video, then return to Change BG.', { ms: 3000 }); sh.close(); }
           else UI.toast('BG Remove works on photo layers.', { ms: 1800 });
-        } }, ic('wand', 'sm'), 'Remove BG / Chroma Key'), h('button', { class: 'btn ghost sm', onclick: () => { Ed.edit(() => { l.changeBg = { type: 'none', color: '#FFFFFF', blur: 18, media: null }; }); Ed.changed(); render(); } }, ic('refresh', 'sm'), 'Reset')));
+        } }, ic('wand', 'sm'), LITE ? 'Chroma Key (video)' : 'Remove BG / Chroma Key'), h('button', { class: 'btn ghost sm', onclick: () => { Ed.edit(() => { l.changeBg = { type: 'none', color: '#FFFFFF', blur: 18, media: null }; }); Ed.changed(); render(); } }, ic('refresh', 'sm'), 'Reset')));
       sh._sync && sh._sync();
     }
     render();
@@ -526,7 +529,7 @@ const V3 = (() => {
     const render = () => {
       body.innerHTML = ''; sliders = [];
       body.append(
-        h('div', { class: 't-cap muted', text: 'Offline Retouch, Video quality and AI UHD-style presets. No paid cloud AI — everything renders in preview and export.' }),
+        h('div', { class: 't-cap muted', text: LITE ? 'Offline colour, clarity and video quality presets. Everything renders in preview and export.' : 'Offline Retouch, Video quality and AI UHD-style presets. No paid cloud AI — everything renders in preview and export.' }),
         h('div', { style: 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px' }, ENHANCE_PRESETS.map(p => h('button', { class: 'btn secondary sm', onclick: () => { Ed.edit(() => { Object.assign(l.color, p.color); }); render(); UI.toast(p.name + ' applied', { type: 'ok', ms: 1400 }); } }, p.name))),
         h('div', { class: 't-cap muted', text: (l.type === 'video' ? 'Video quality' : 'Photo quality') + ' controls' }));
       const addS = (key, name, min, max, scale = 100, unit = '%') => {
@@ -539,7 +542,7 @@ const V3 = (() => {
       body.append(
         h('div', { class: 'row' },
           h('button', { class: 'btn secondary sm', onclick: () => { Ed.edit(() => { ['bri', 'con', 'sat', 'exp', 'vib', 'temp', 'sharp', 'tint'].forEach(k => { l.color[k] = 0; }); }); sliders.forEach(x => x.s.set(0)); } }, ic('refresh', 'sm'), 'Reset'),
-          l.type === 'image' ? h('button', { class: 'btn primary sm', onclick: () => { sh.close(); Nav.go('upscale', { hash: l.media, layerId: l.id }); } }, ic('upscale', 'sm'), 'AI UHD Upscale (x2/x4)') : h('span', { class: 'badge dim' }, 'Video: sharpen + enhance'),
+          l.type === 'image' ? (LITE ? h('span', { class: 'badge dim' }, 'AI Upscale in Memi Motion') : h('button', { class: 'btn primary sm', onclick: () => { sh.close(); Nav.go('upscale', { hash: l.media, layerId: l.id }); } }, ic('upscale', 'sm'), 'AI UHD Upscale (x2/x4)')) : h('span', { class: 'badge dim' }, 'Video: sharpen + enhance'),
           h('button', { class: 'btn ghost sm', onclick: () => { sh.close(); try { Ed.P.effects(); } catch (e) { } } }, ic('effects', 'sm'), 'Open Effects')));
     };
     render();
@@ -684,6 +687,10 @@ const V3 = (() => {
      ================================================================= */
   async function textBehind() {
     const l = Ed.layer(); if (!l || (l.type !== 'text' && l.type !== 'caption')) { UI.toast('Select a text layer first.', { type: 'warn' }); return; }
+    if (LITE) {
+      UI.alert('Text behind subject', 'Green-screen video: add the subject clip above your text, then Effects → Key & Mask → Chroma Key. Photo cutout (BG Remover AI) is available in Memi Motion.', 'info', 'info');
+      return;
+    }
     const p = Ed.p;
     const idx = p.layers.indexOf(l);
     const above = p.layers.slice(idx + 1);
@@ -2325,7 +2332,7 @@ const V3 = (() => {
       scroll.innerHTML = '';
       const recent = (await DB.list('lib', 'photoIdx:')).map(x => x.value).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12);
       U.append(scroll, [
-        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('brush', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Photo Editor' }), h('p', { text: 'Edit photos like CapCut / InShot / PicsArt — crop, filters, text, remove BG, enhance, retouch, collage & AI edits. Also works offline.' }))),
+        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('brush', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Photo Editor' }), h('p', { text: LITE ? 'Clean photo studio — crop, adjust, filters, effects, text, auto enhance, stickers & collage. Works offline.' : 'Edit photos like CapCut / InShot / PicsArt — crop, filters, text, remove BG, enhance, retouch, collage & AI edits. Also works offline.' }))),
         h('div', { class: 'pad', style: 'display:flex;flex-direction:column;gap:10px;padding-top:12px' },
           h('button', { class: 'btn primary block', onclick: pickImage }, ic('image', 'sm'), 'Choose photo from gallery'),
           h('div', { class: 'v3-grid2', style: 'padding:0' },
@@ -2360,7 +2367,7 @@ const V3 = (() => {
     }
     function renderTools() {
       if (!toolsEl) return;
-      const primary = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ['bg', 'BG', 'wand'], ['enhance', 'Enhance', 'zap']];
+      const primary = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ...(LITE ? [] : [['bg', 'BG', 'wand']]), ['enhance', 'Enhance', 'zap']];
       const extra = [['stickers', 'Stickers', 'smile'], ['collage', 'Collage', 'layout'], ['templates', 'Canvas sizes', 'phone']];
       if (!LITE) extra.push(['retouch', 'Retouch', 'brush'], ['erase', 'Eraser', 'eraser'], ['ai', 'AI Edit', 'sparkles']);
       toolsEl.innerHTML = '';
@@ -2450,12 +2457,13 @@ const V3 = (() => {
             h('button', { class: 'btn secondary sm', onclick: () => { p.filter = 'hdr'; p.adjust.contrast = 0.2; p.adjust.sat = 0.15; p.adjust.sharp = 0.35; p.fx = { id: 'glow', amount: 25 }; markDirty(); rerenderControls(); } }, 'Crisp HDR'),
             h('button', { class: 'btn secondary sm', onclick: () => { p.adjust = Object.assign({}, p.adjust, { bri: 0.02, con: 0.05, sat: 0.05, exp: 0.08, temp: 0.08, sharp: 0.1 }); p.retouch.smooth = Math.max(p.retouch.smooth, 25); markDirty(); rerenderControls(); } }, 'Soft Portrait'),
             h('button', { class: 'btn secondary sm', onclick: () => { p.adjust.sat = 0.25; p.adjust.con = 0.15; p.adjust.sharp = 0.3; p.fx = { id: 'glow', amount: 35 }; markDirty(); rerenderControls(); } }, 'Anime Pop')),
-          h('div', { class: 't-head', style: 'margin-top:4px', text: 'Upscale / AI UHD (offline)' }),
-          h('div', { class: 'row', style: 'flex-wrap:wrap' },
-            h('button', { class: 'btn secondary sm', onclick: () => upscalePhoto(2) }, ic('upscale', 'sm'), 'Upscale ×2'),
-            h('button', { class: 'btn secondary sm', onclick: () => upscalePhoto(4) }, ic('upscale', 'sm'), 'Upscale ×4'),
-            h('button', { class: 'btn ghost sm', onclick: () => Nav.go('upscale', { hash: p.srcHash, layerId: null }) }, 'Advance upscaler')),
-          h('div', { class: 't-cap muted', text: 'Upscale runs ESRGAN on-device. ×4 can take a little time on old phones. Use Auto Enhance first for instant improvement.' }));
+          LITE ? h('div', { class: 't-cap muted', text: 'AI Upscale (ESRGAN) is included in Memi Motion. Auto Enhance works offline in Lite.' }) : h('div', null,
+            h('div', { class: 't-head', style: 'margin-top:4px', text: 'Upscale / AI UHD (offline)' }),
+            h('div', { class: 'row', style: 'flex-wrap:wrap' },
+              h('button', { class: 'btn secondary sm', onclick: () => upscalePhoto(2) }, ic('upscale', 'sm'), 'Upscale ×2'),
+              h('button', { class: 'btn secondary sm', onclick: () => upscalePhoto(4) }, ic('upscale', 'sm'), 'Upscale ×4'),
+              h('button', { class: 'btn ghost sm', onclick: () => Nav.go('upscale', { hash: p.srcHash, layerId: null }) }, 'Advance upscaler')),
+            h('div', { class: 't-cap muted', text: 'Upscale runs ESRGAN on-device. ×4 can take a little time on old phones. Use Auto Enhance first for instant improvement.' })));
       } else if (tool === 'retouch' && !LITE) {
         c.append(h('div', { class: 't-head', text: 'Portrait Retouch (Wink-style)' }),
           sliderRow('Skin smooth', 0, 100, 1, '%', () => Math.round(p.retouch.smooth * 100), (v) => { p.retouch.smooth = v / 100; markDirty(); }),
@@ -2476,7 +2484,7 @@ const V3 = (() => {
           h('div', { class: 't-cap muted', text: 'Templates set the crop ratio and add starter text layers you can edit with Text tool.' }));
       } else {
         // hide advanced tool in Lite with upgrade note
-        c.append(h('div', { class: 't-head', text: 'Available in Memi Motion' }), h('div', { class: 't-cap muted', text: 'Portrait Retouch, Clone Eraser & AI Photo Edits are advanced photo features included in Memi Motion (full app). Core Photo Editor, Auto Enhance, BG remover, filters, text & collage work in both apps.' }));
+        c.append(h('div', { class: 't-head', text: 'Available in Memi Motion' }), h('div', { class: 't-cap muted', text: 'Portrait Retouch, Clone Eraser & AI Photo Edits are advanced photo features included in Memi Motion (full app). Core Photo Editor, Auto Enhance, filters, text & collage work in both apps.' }));
       }
     }
     function addTextLayer(str, style = 'outline', size = 0.12, y = 0.5) {
@@ -2845,8 +2853,7 @@ const V3 = (() => {
       ['fileimp', 'Import .crea', () => Shell.importCrea()],
       ['bulb', 'Idea Finder', () => Nav.go('idea')],
       ['captions', 'Auto Captions', () => AIScreens.captionsFromHub()],
-      ['wand', 'BG Remover', () => Nav.go('bgremove')],
-      ['upscale', 'Upscaler', () => Nav.go('upscale')],
+      ...(LITE ? [] : [['wand', 'BG Remover', () => Nav.go('bgremove')], ['upscale', 'Upscaler', () => Nav.go('upscale')]]),
       ['globe', 'Community', () => Nav.go('community')],
       ['refresh', 'Updates', () => Nav.go('updates')],
     ];

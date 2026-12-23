@@ -109,12 +109,26 @@ def main():
     app_js = app_js.replace(marker_comm, comm_js + '\n' + marker_comm, 1)
     app_js = app_js.replace(marker_boot, next_js + '\n' + v3_js + '\n' + marker_boot, 1)
 
+    # Lite edition: strip the local TensorFlow.js AI stack (TF.js, U2-Net background remover, ESRGAN upscalers).
+    # Those offline models are ~7.3 MB base64 and are only used by Memi Motion's advanced BG remover / upscaler.
+    LITE_SKIP_ASSETS = {
+        'asset-tfjs', 'asset-u2net-graph', 'asset-u2net-weights',
+        'asset-esrgan-x2-model', 'asset-esrgan-x2-weights', 'asset-esrgan-x4-model', 'asset-esrgan-x4-weights',
+    }
+    def assets_for(edition):
+        if edition != 'lite':
+            return assets
+        out = assets
+        for aid in LITE_SKIP_ASSETS:
+            out = re.sub(r'\n?<script type="text/plain" id="' + re.escape(aid) + r'">.*?</script>', '', out, flags=re.S)
+        return out
+
     def build_html(edition):
         hd = make_head(edition)
         bh = make_body_head(edition)
         ed = 'lite' if edition == 'lite' else 'motion'
         inject = '<script>window.__MC_EDITION=' + json.dumps(ed) + ';</script>\n'
-        return hd + '<style>\n' + css + '\n</style>' + bh + assets + inject + '<script>\n' + i18n_data + i18n_js + '\n</script>\n<script>\n' + app_js + '</script>\n</body>\n</html>\n'
+        return hd + '<style>\n' + css + '\n</style>' + bh + assets_for(edition) + inject + '<script>\n' + i18n_data + i18n_js + '\n</script>\n<script>\n' + app_js + '</script>\n</body>\n</html>\n'
 
     html_full = build_html('motion')
     html_lite = build_html('lite')

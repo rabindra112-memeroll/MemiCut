@@ -334,7 +334,7 @@ const NextFeatures = (() => {
         ['Plus Jakarta Sans', 'SIL Open Font License 1.1', 'UI font (bundled)'],
         ['Downloadable Google Fonts', 'SIL OFL 1.1 / Apache-2.0', 'Bebas Neue, Montserrat, Oswald, Teko, Baloo 2, Hind, Rozha One, Yatra One, Kalam, Rajdhani, Archivo Black, Bangers, Lobster, Pacifico'],
         ['Icons', 'MIT', 'Feather-style line icons'],
-      ];
+      ].filter(x => !(CONFIG.IS_LITE && /TensorFlow|U²-Net|ESRGAN/.test(x[0])));
       const logOn = !!Settings.get('detailedLogs');
       const left = Diag.timeLeft();
       U.append(body, [

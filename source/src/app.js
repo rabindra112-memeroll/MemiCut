@@ -17,8 +17,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.4.0',
-  VERSION_CODE: 9,
+  VERSION_NAME: '3.5.0',
+  VERSION_CODE: 10,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -6621,8 +6621,8 @@ const Shell = (() => {
         tile('layout', 'Templates', () => Nav.tab('templates')),
         tile('bulb', 'Idea Finder', () => Nav.go('idea'), true),
         tile('captions', 'Auto Captions', () => AIScreens.captionsFromHub()),
-        tile('wand', 'BG Remover', () => Nav.go('bgremove')),
-        tile('upscale', 'Upscaler', () => Nav.go('upscale')),
+        IS_LITE ? null : tile('wand', 'BG Remover', () => Nav.go('bgremove')),
+        IS_LITE ? null : tile('upscale', 'Upscaler', () => Nav.go('upscale')),
         tile('fileimp', 'Import .crea', () => importCrea())),
       h('div', { class: 'section-h' }, h('h2', { text: 'Trending templates' }), h('button', { class: 'link', onclick: () => Nav.tab('templates') }, 'See all')),
       bubbles,
@@ -6978,17 +6978,19 @@ const AIScreens = (() => {
       h('div', { class: 'ai-ic' }, ic(icon)), h('div', { class: 'grow' }, h('div', { class: 'ai-t' }, title, h('span', { class: 'badge ' + (badge === 'Online' ? 'dim' : 'ok') }, badge === 'Online' ? 'Online' : 'Offline')), h('div', { class: 'ai-s', text: sub })), ic('chevr', 'sm'));
     async function render() {
       body.innerHTML = '';
-      if (!U.online()) body.appendChild(UI.banner('warn', 'offline', 'You\'re offline. BG Remover, Upscaler and Beat Sync still work.'));
+      if (!U.online()) body.appendChild(UI.banner('warn', 'offline', IS_LITE ? 'You\'re offline. Beat Sync still works; Idea Finder and Captions need internet.' : 'You\'re offline. BG Remover, Upscaler and Beat Sync still work.'));
       const own = await AI.hasOwnKey();
       if (!own && !CONFIG.GEMINI.SHARED_KEY) body.appendChild(UI.banner('', 'key', h('span', null, 'Add a free Gemini key for Idea Finder and Captions. ', h('button', { class: 'link', style: 'min-height:0;padding:0', onclick: () => keySheet(render) }, 'Add key'))));
-      U.append(body, [
-        h('div', { style: 'height:8px' }),
+      const hubCards = [
         card('bulb', 'Idea Finder', 'Online', 'Paste your script → get an edit idea, effect, SFX and a ready project for every line.', () => Nav.go('idea')),
         card('captions', 'Auto Captions', 'Online', 'Captions in Hinglish, Hindi or English — word timing and 6 styles.', captionsFromHub),
-        card('wand', 'Background Remover', 'Offline', 'Remove a photo\'s background in one tap. Fine-tune with the brush.', () => Nav.go('bgremove')),
-        card('upscale', 'Image Upscaler', 'Offline', 'Make photos 2× or 4× sharper and bigger.', () => Nav.go('upscale')),
+        ...(IS_LITE ? [] : [
+          card('wand', 'Background Remover', 'Offline', 'Remove a photo\'s background in one tap. Fine-tune with the brush.', () => Nav.go('bgremove')),
+          card('upscale', 'Image Upscaler', 'Offline', 'Make photos 2× or 4× sharper and bigger.', () => Nav.go('upscale')),
+        ]),
         card('beat', 'Beat Sync', 'Offline', 'Find music beats, then auto-cut and add effects on the beat.', beatsFromHub),
-      ]);
+      ];
+      U.append(body, [h('div', { style: 'height:8px' }), ...hubCards]);
       const u = AI.usage();
       const usage = h('div', { class: 'card usage' },
         h('div', { class: 't-label', text: 'Today\'s AI usage' }),
@@ -7428,6 +7430,11 @@ const AIScreens = (() => {
     return {
       el,
       async mount() {
+        if (IS_LITE) {
+          holder.innerHTML = ''; controls.innerHTML = ''; el.querySelectorAll('.row.pad').forEach(x => x.remove());
+          holder.appendChild(UI.empty('sparkles', 'BG Remover (offline AI) is included in Memi Motion. MemiCut Lite skips the 3 MB AI model so the app stays small and fast.', h('button', { class: 'btn secondary', onclick: () => Nav.back() }, 'Back')));
+          return;
+        }
         if (params.hash) { const im = await Media.bitmap(params.hash); if (im) { load(im); return; } }
         holder.appendChild(UI.empty('wand', 'Choose a photo — AI finds the subject and removes the background. No internet needed.', h('button', { class: 'btn primary', onclick: pick }, ic('image'), 'Choose photo')));
       },
@@ -7533,6 +7540,11 @@ const AIScreens = (() => {
     return {
       el,
       async mount() {
+        if (IS_LITE) {
+          stage.style.display = 'none'; footer.innerHTML = ''; controls.innerHTML = '';
+          controls.appendChild(UI.empty('sparkles', 'Image Upscaler (offline AI) is included in Memi Motion. MemiCut Lite skips the 3.5 MB AI models so the app stays small and fast.', h('button', { class: 'btn secondary', onclick: () => Nav.back() }, 'Back')));
+          return;
+        }
         if (params.hash) { const im = await Media.bitmap(params.hash); if (im) { load(im); return; } }
         stage.appendChild(UI.empty('upscale', 'Choose a photo — AI makes it 2× or 4× sharper. No internet needed.', h('button', { class: 'btn primary', onclick: pick }, ic('image'), 'Choose photo')));
       },
@@ -7680,7 +7692,7 @@ const AIScreens = (() => {
       ['Poppins, Mukta, Anton, JetBrains Mono', 'SIL Open Font License 1.1', 'Bundled fonts (via Fontsource)'],
       ['Downloadable Google Fonts', 'SIL OFL 1.1 / Apache-2.0', 'Bebas Neue, Montserrat, Oswald, Teko, Baloo 2, Hind, Rozha One, Yatra One, Kalam, Rajdhani, Archivo Black, Bangers, Lobster, Pacifico'],
       ['Icons', 'MIT', 'Feather-style line icons'],
-    ];
+    ].filter(x => !(CONFIG.IS_LITE && /TensorFlow|U²-Net|ESRGAN/.test(x[0])));
     const el = h('div', null, UI.topbar('About'), h('div', { class: 'scroll' },
       h('div', { class: 'col', style: 'align-items:center;padding:24px 16px 8px;gap:8px;text-align:center' }, logo(84, '#0D1420'), h('div', { class: 'wordmark', style: 'font-size:24px', html: 'Memi<b>Cut</b>' }),
         h('div', { class: 'muted', text: 'Offline, lag-free video editor for creators.' }), h('span', { class: 'badge dim' }, 'Version ' + CONFIG.VERSION_NAME + ' (' + CONFIG.VERSION_CODE + ')')),
@@ -7724,7 +7736,7 @@ const AIScreens = (() => {
         h('div', { class: 'modepick' }, langOpt('english', 'text', 'English', 'Full interface in English'), langOpt('hinglish', 'globe', 'Hinglish', 'English letters, Hindi-style wording'))),
       h('div', { class: 'onb-card' }, art(null, logo(150)), h('h2', { text: 'Welcome to ' + CONFIG.APP_NAME }), h('p', { text: CONFIG.APP_TAGLINE + ' Full editing works offline without internet.' })),
       h('div', { class: 'onb-card' }, art(['layout', 'effects', 'diamond']), h('h2', { text: 'Templates, effects, keyframes' }), h('p', { text: '20 ready templates, 20 effects, 8 transitions, text animations, speed curves and beat sync.' })),
-      h('div', { class: 'onb-card' }, art(['bulb', 'captions', 'wand']), h('h2', { text: 'AI + Photo tools' }), h('p', { text: 'Idea Finder, Auto Captions, AI Thumbnail Maker, Photo Editor, BG Remover, Upscaler and Smart Scene Cut.' })),
+      h('div', { class: 'onb-card' }, art(['bulb', 'captions', 'wand']), h('h2', { text: 'AI + Photo tools' }), h('p', { text: IS_LITE ? 'Idea Finder, Auto Captions, AI Thumbnail Maker, Photo Editor, Smart Scene Cut and Beat Sync.' : 'Idea Finder, Auto Captions, AI Thumbnail Maker, Photo Editor, BG Remover, Upscaler and Smart Scene Cut.' })),
       h('div', { class: 'onb-card' }, h('h2', { text: 'How do you want to edit?' }), h('p', { text: 'You can switch anytime in Settings or the editor.' }),
         h('div', { class: 'modepick' }, modeOpt('simple', 'zap', 'Simple', 'Fewer buttons, fast edits — for new editors'), modeOpt('pro', 'sliders', 'Pro', 'Keyframes, blending, curves — the works'), IS_LITE ? null : modeOpt('motion', 'sparkles', 'Motion', 'Everything in Pro plus Motion Lab combos, XML/CC and 16-effect stacks'))),
     ];
