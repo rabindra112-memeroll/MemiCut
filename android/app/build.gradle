@@ -31,13 +31,26 @@ android {
     }
 
     buildFeatures { buildConfig true }
+
+    // Stable signing: if CI provides ANDROID_KEYSTORE_PATH (decoded from ANDROID_KEYSTORE_BASE64 secret),
+    // releases are signed with that key so future APKs update over older installs. Otherwise local debug key is used.
+    def stableStorePath = System.getenv("ANDROID_KEYSTORE_PATH")
+    signingConfigs {
+        if (stableStorePath) {
+            stable {
+                storeFile file(stableStorePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "android"
+                keyAlias System.getenv("ANDROID_KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD") ?: "android"
+            }
+        }
+    }
     buildTypes {
         release {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // Sideload releases use the standard Android debug keystore. Replace with your own keystore via CI secrets for store uploads.
-            signingConfig signingConfigs.debug
+            signingConfig stableStorePath ? signingConfigs.stable : signingConfigs.debug
         }
         debug { minifyEnabled false }
     }
