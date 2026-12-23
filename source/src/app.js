@@ -17,8 +17,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.5.0',
-  VERSION_CODE: 10,
+  VERSION_NAME: '3.6.0',
+  VERSION_CODE: 11,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -865,6 +865,8 @@ const Cat = (() => {
     'fx_ins_strobe', 'fx_flash', 'fx_flicker', 'fx_ins_flow', 'fx_ins_flip', 'fx_ins_multi', 'fx_ins_node', 'fx_ins_whirl',
     'fx_ins_left', 'fx_ins_flutter', 'fx_ins_bass', 'fx_ins_leap', 'fx_fade', 'fx_ins_film', 'fx_blur'];
   const QUICK_FX = ['fx_zoom_punch', 'fx_shake', 'fx_glow', 'fx_rgb_split', 'fx_vhs', 'fx_fade'];
+  /* MemiCut Lite (basic manhwa recap/explanation editor) curated effect picks */
+  const RECAP_FX = ['fx_zoom_punch', 'fx_ins_slow_zoom', 'fx_ins_zoom', 'fx_ins_jump_zoom', 'fx_ins_tremble', 'fx_shake', 'fx_ins_film', 'fx_glow', 'fx_vignette', 'fx_flash', 'fx_fade', 'fx_flicker'];
 
   const TEXT_ANIMS = {
     ta_typewriter: { name: 'Typewriter', modes: ['in', 'out'] },
@@ -976,7 +978,7 @@ const Cat = (() => {
   const BG_SWATCHES = ['#000000', '#05070C', '#FFFFFF', '#2563EB', '#FBBF24', '#34D399', '#2563EB', '#7C3AED', '#D4D4D8'];
   const COLOR_SWATCHES = ['#FFFFFF', '#000000', '#2563EB', '#22D3EE', '#FBBF24', '#34D399', '#38BDF8', '#2563EB', '#A855F7', '#F472B6', '#F97316', '#B7C4D9'];
 
-  return { EFFECTS, FX_CATS, INSHOT_FX, QUICK_FX, TEXT_ANIMS, TRANSITIONS, FILTERS, BLENDS, BLEND_ID, SFX, CAPTION_STYLES, FONTS, FONT_GROUPS, EASINGS, SPEED_PRESETS, SAFE_ZONES, RATIOS, RESOLUTIONS, FPS, BITRATES, BG_SWATCHES, COLOR_SWATCHES };
+  return { EFFECTS, FX_CATS, INSHOT_FX, QUICK_FX, RECAP_FX, TEXT_ANIMS, TRANSITIONS, FILTERS, BLENDS, BLEND_ID, SFX, CAPTION_STYLES, FONTS, FONT_GROUPS, EASINGS, SPEED_PRESETS, SAFE_ZONES, RATIOS, RESOLUTIONS, FPS, BITRATES, BG_SWATCHES, COLOR_SWATCHES };
 })();
 
 /* ---- 05_model.js ---- */
@@ -1399,7 +1401,7 @@ const M = (() => {
     p.layers = (Array.isArray(p.layers) ? p.layers : []).map(l => normalizeLayer(p, l)).filter(Boolean);
     p.markers = Array.isArray(p.markers) ? p.markers.filter(m => m && isFinite(m.t)) : [];
     p.mode = ['simple','pro','motion'].includes(p.mode) ? p.mode : 'simple';
-    if (IS_LITE && p.mode === 'motion') p.mode = 'pro';
+    if (IS_LITE) p.mode = 'simple';
     if (!U.isHex(p.bgColor)) p.bgColor = '#000000';
     layoutMain(p);
     return p;
@@ -6585,8 +6587,8 @@ const Shell = (() => {
       UI.field('Resolution', h('div', { class: 'col' }, resSeg, tierWarn)),
       UI.field('Frame rate', UI.chips(Cat.FPS.map(f => ({ value: f, label: f + ' fps' })), fps, (v) => { fps = v; }, { style: 'padding:2px 0' })),
       UI.field('Background', UI.colorRow(bg, (v) => { bg = v; }, Cat.BG_SWATCHES)),
-      UI.field('Mode', h('div', { class: 'col' }, UI.seg(IS_LITE ? [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }] : [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], mode === 'motion' && IS_LITE ? 'pro' : mode, (v) => { mode = v === 'motion' && IS_LITE ? 'pro' : v; }),
-        h('div', { class: 't-cap muted', text: IS_LITE ? 'Simple: fewer buttons, fast edits. Pro: keyframes, blending, curves & more — no Motion Lab (Lite stays light).' : 'Simple: fewer buttons, fast edits. Pro: keyframes, blending, curves — the works. Motion: everything plus Motion Lab, XML/CC and 16-effect stacks.' }))));
+      IS_LITE ? null : UI.field('Mode', h('div', { class: 'col' }, UI.seg([{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], mode === 'motion' ? 'motion' : mode, (v) => { mode = v; }),
+        h('div', { class: 't-cap muted', text: 'Simple: fewer buttons, fast edits. Pro: keyframes, blending, curves — the works. Motion: everything plus Motion Lab, XML/CC and 16-effect stacks.' }))));
     let creating = false;
     const go = h('button', { class: 'btn primary block', onclick: async () => {
       if (creating) return; creating = true;
@@ -7586,7 +7588,8 @@ const AIScreens = (() => {
       U.append(body, [
         ...group('Editing', [
           li('globe', 'App language', 'Interface language — English or Hinglish', UI.seg([{ value: 'english', label: 'English' }, { value: 'hinglish', label: 'Hinglish' }], S.get('language') || 'english', (v) => { set('language', v); I18N.set(v); })),
-          li('sliders', 'Default mode', 'Mode for new projects', UI.seg(IS_LITE ? [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }] : [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], S.get('defaultMode'), (v) => set('defaultMode', v === 'motion' && IS_LITE ? 'pro' : v), 'sm')),
+          IS_LITE ? li('sliders', 'Editing mode', 'Basic mode — simple, fast editing for manhwa recap & everyday cuts')
+            : li('sliders', 'Default mode', 'Mode for new projects', UI.seg([{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], S.get('defaultMode'), (v) => set('defaultMode', v === 'motion' && IS_LITE ? 'pro' : v), 'sm')),
           li('ratio', 'Default project', `${dp.ratio} · ${dp.res}p · ${dp.fps}fps`, null, () => defaultsSheet(render)),
           li('clock', 'Default layer duration', S.get('defaultLayerDur') + ' second (photo/text)', null, () => durSheet(render)),
           li('phone', 'Safe zone (new projects)', '', UI.seg([{ value: 'none', label: 'Off' }, { value: 'reels', label: 'Reels' }, { value: 'shorts', label: 'Shorts' }], S.get('safeZoneDefault'), (v) => set('safeZoneDefault', v))),
@@ -7738,7 +7741,7 @@ const AIScreens = (() => {
       h('div', { class: 'onb-card' }, art(['layout', 'effects', 'diamond']), h('h2', { text: 'Templates, effects, keyframes' }), h('p', { text: '20 ready templates, 20 effects, 8 transitions, text animations, speed curves and beat sync.' })),
       h('div', { class: 'onb-card' }, art(['bulb', 'captions', 'wand']), h('h2', { text: 'AI + Photo tools' }), h('p', { text: IS_LITE ? 'Idea Finder, Auto Captions, AI Thumbnail Maker, Photo Editor, Smart Scene Cut and Beat Sync.' : 'Idea Finder, Auto Captions, AI Thumbnail Maker, Photo Editor, BG Remover, Upscaler and Smart Scene Cut.' })),
       h('div', { class: 'onb-card' }, h('h2', { text: 'How do you want to edit?' }), h('p', { text: 'You can switch anytime in Settings or the editor.' }),
-        h('div', { class: 'modepick' }, modeOpt('simple', 'zap', 'Simple', 'Fewer buttons, fast edits — for new editors'), modeOpt('pro', 'sliders', 'Pro', 'Keyframes, blending, curves — the works'), IS_LITE ? null : modeOpt('motion', 'sparkles', 'Motion', 'Everything in Pro plus Motion Lab combos, XML/CC and 16-effect stacks'))),
+        h('div', { class: 'modepick' }, modeOpt('simple', 'zap', IS_LITE ? 'Basic editing' : 'Simple', IS_LITE ? 'Simple, fast editing with recap styles, captions, effects & export' : 'Fewer buttons, fast edits — for new editors'), IS_LITE ? null : modeOpt('pro', 'sliders', 'Pro', 'Keyframes, blending, curves — the works'), IS_LITE ? null : modeOpt('motion', 'sparkles', 'Motion', 'Everything in Pro plus Motion Lab combos, XML/CC and 16-effect stacks'))),
     ];
     const track = h('div', { class: 'onb-track' }, cards);
     const dots = h('div', { class: 'dots' }, cards.map((_, i) => h('i', { class: i === 0 ? 'on' : '' })));
@@ -7752,7 +7755,7 @@ const AIScreens = (() => {
     track.addEventListener('scroll', U.debounce(() => { idx = Math.round(track.scrollLeft / Math.max(1, track.clientWidth)); upd(); }, 60), { passive: true });
     next.onclick = () => (idx === cards.length - 1 ? finish() : go(idx + 1));
     function finish() {
-      Settings.set('defaultMode', mode);
+      Settings.set('defaultMode', IS_LITE ? 'simple' : mode);
       Settings.set('onboardingDone', true);
       if (params.replay) Nav.back(); else Nav.go('home', {}, { replace: true });
     }
@@ -8526,9 +8529,8 @@ const Ed = (() => {
   /* ---------- the screen ---------- */
   Nav.register('editor', (params) => {
     const nameInp = h('input', { class: 'ed-name', maxlength: 60, 'aria-label': 'Project name' });
-    const modeSeg = UI.seg(IS_LITE ? [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }] : [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], 'simple', (v) => {
+    const modeSeg = IS_LITE ? (() => { const s = h('span', { class: 'badge dim', text: 'Basic' }); s.set = () => { }; return s; })() : UI.seg([{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], 'simple', (v) => {
       if (!E.p) return;
-      if (IS_LITE && v === 'motion') v = 'pro';
       E.edit(() => { E.p.mode = v; }, { toolbar: true });
       E.closePanel();
       if (v === 'simple' && M.usesPro(E.p)) UI.toast('Advanced features stay in this project — Simple mode only hides their buttons. Switch to Pro or Motion to show them again.', { ms: 3500 });
@@ -9408,8 +9410,11 @@ Ed.Timeline = (() => {
     const pro = E.isPro();
     open('Effects', (body, api) => {
       let editing = null;
-      const tabList = () => [{ id: 'added', name: 'Added (' + (l.fx || []).length + ')' }].concat(pro ? Cat.FX_CATS.map(c => ({ id: c.id, name: c.name })) : [{ id: 'quick', name: 'Quick effects' }]).concat([{ id: 'presets', name: 'Presets' }]);
-      let tab = startTab || ((l.fx || []).length ? 'added' : (pro ? 'move' : 'quick'));
+      const tabList = () => [{ id: 'added', name: 'Added (' + (l.fx || []).length + ')' }]
+        .concat(IS_LITE ? [{ id: 'recap', name: 'Recap FX' }, { id: 'quick', name: 'Quick effects' }]
+          : pro ? Cat.FX_CATS.map(c => ({ id: c.id, name: c.name })) : [{ id: 'quick', name: 'Quick effects' }])
+        .concat([{ id: 'presets', name: 'Presets' }]);
+      let tab = startTab || ((l.fx || []).length ? 'added' : (IS_LITE ? 'recap' : (pro ? 'move' : 'quick')));
       let fxQuery = '', fxFilter = 'all';
       const onTab = (v) => { tab = v; editing = null; render(); };
       let tbEl = tabs(tabList(), tab, onTab);
@@ -9457,7 +9462,7 @@ Ed.Timeline = (() => {
           if (fxFilter === 'fav' || fxFilter === 'recent') ids = window.V3 ? V3.filterFxList(fxFilter) : [];
           else if (fxFilter === 'am') ids = Object.keys(Cat.EFFECTS).filter(id => id.startsWith('am_'));
           else if (fxFilter === 'capcut') ids = Object.keys(Cat.EFFECTS).filter(id => id.startsWith('cap_') || id.startsWith('fx_cap_'));
-          else ids = tab === 'quick' ? Cat.QUICK_FX : tab === 'ins' ? Cat.INSHOT_FX : Object.keys(Cat.EFFECTS).filter(id => Cat.EFFECTS[id].cat === tab);
+          else ids = tab === 'recap' ? Cat.RECAP_FX : tab === 'quick' ? Cat.QUICK_FX : tab === 'ins' ? Cat.INSHOT_FX : Object.keys(Cat.EFFECTS).filter(id => Cat.EFFECTS[id].cat === tab);
           if (fxQuery) ids = ids.filter(id => Cat.EFFECTS[id] && Cat.EFFECTS[id].name.toLowerCase().includes(fxQuery));
           if (window.V3 && !IS_LITE) ids = ids.filter(id => !V3.packHidden(id));
           if (window.V3 && IS_LITE) ids = ids.filter(id => !V3.packHidden(id));
@@ -9469,8 +9474,9 @@ Ed.Timeline = (() => {
           });
           if (!ids.length) content.appendChild(UI.empty('effects', fxQuery ? 'No effect matches "' + fxQuery + '".' : 'No effects here yet. Browse Alight Motion / CapCut packs or add a favorite from an effect panel.'));
           else content.appendChild(grid);
-          content.appendChild(h('div', { class: 't-cap muted', style: 'padding:2px 16px 12px', text: 'Tap an effect to add it — its adjustment controls open straight away.' }));
-          if (!pro && tab === 'quick') content.appendChild(h('div', { class: 't-cap muted', style: 'padding:0 16px 12px', text: 'Switch to Pro for more effects, or open Store to download Alight Motion & CapCut packs.' }));
+          content.appendChild(h('div', { class: 't-cap muted', style: 'padding:2px 16px 12px', text: IS_LITE && tab === 'recap' ? 'Hand-picked for manhwa recap & explanation videos — zoom, shake, film grain, glow, vignette, flash and fade.' : 'Tap an effect to add it — its adjustment controls open straight away.' }));
+          if (IS_LITE && tab === 'recap') content.appendChild(h('div', { class: 't-cap muted', style: 'padding:0 16px 12px', text: 'More effect packs & Motion Lab are in Memi Motion (full app).' }));
+          else if (!pro && tab === 'quick') content.appendChild(h('div', { class: 't-cap muted', style: 'padding:0 16px 12px', text: 'Open Store to download Alight Motion & CapCut packs, or use Memi Motion for the full effect library.' }));
           if (tab === 'presets') { /* handled above */ }
           else if (tab !== 'added' && fxFilter === 'all' && !fxQuery) content.appendChild(h('div', { class: 'pad', style: 'padding-bottom:12px' }, h('button', { class: 'btn secondary sm', onclick: () => { closePanel(); if (window.V3) Nav.go('packs'); } }, ic('download', 'sm'), 'Open Effect & Filter Store')));
         }

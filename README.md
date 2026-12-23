@@ -21,7 +21,7 @@
 
 | Edition | Live web app | What it is |
 |---|---|---|
-| **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | **~1.1 MB APK** for older / low-RAM phones: **Simple + Pro-lite** only (no Motion mode), bundled light effects, Photo Editor (crop, adjust, filters, effects, text, auto enhance, stickers, collage, templates), light packs only. Skips the 3.5 MB local AI models (BG Remover/Upscaler) and Motion Lab to stay tiny. |
+| **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | **~1.1 MB basic editor** built for **manhwa recap & explanation videos**: Basic editing only, **Recap Studio**, Recap Styles (Manhwa Recap · Manhwa Explain · Suspense · Hook Intro), Auto Captions, Voiceover/Music, Beat Sync, Smart Cut, curated **Recap FX** (zoom, shake, film, glow, vignette, flash), Templates, Photo Editor (crop, adjust, filters, effects, text, Auto Enhance, stickers, collage), AI Thumbnail Maker and light packs. Skips Motion Lab, XML/CC, BG Remover/Upscaler models and heavy packs to stay tiny. |
 | **Memi Motion** | [`index.html`](https://rabindra112-memeroll.github.io/MemiCut/) | Full Alight Motion-style editor: **Simple + Pro + Motion**, Motion Lab, up to 16 effects per layer, XML/CC library + Alight Motion XML importer, all downloadable Alight Motion & CapCut-style packs, advanced Photo Editor and AI Thumbnail Maker. |
 
 Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (built automatically by GitHub Actions) and are compatible with Obtainium / direct download.
@@ -48,21 +48,33 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 ### MemiCut Lite — light app
 <table>
   <tr>
-    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-01-home.webp"><img src="docs/screenshots/lite/lite-01-home.webp" alt="MemiCut Lite Home" width="220"></a><br><sub><b>MemiCut Lite Home</b><br>Simple + Pro-lite · light packs only</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-01-home.webp"><img src="docs/screenshots/lite/lite-01-home.webp" alt="MemiCut Lite Home" width="220"></a><br><sub><b>MemiCut Lite Home</b><br>Basic editor · Manhwa recap tools</sub></td>
     <td align="center" width="25%"><a href="docs/screenshots/lite/lite-02-editor.webp"><img src="docs/screenshots/lite/lite-02-editor.webp" alt="Lite Editor" width="220"></a><br><sub><b>Lite Editor</b><br>Fast, clean timeline for low-RAM phones</sub></td>
-    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-03-quick-styles.webp"><img src="docs/screenshots/lite/lite-03-quick-styles.webp" alt="Quick Styles" width="220"></a><br><sub><b>Quick Styles</b><br>Anime Edit · Manhwa Recap · Hook · Suspense</sub></td>
+    <td align="center" width="25%"><a href="docs/screenshots/lite/lite-03-quick-styles.webp"><img src="docs/screenshots/lite/lite-03-quick-styles.webp" alt="Quick Styles" width="220"></a><br><sub><b>Recap Styles</b><br>Manhwa Recap · Manhwa Explain · Suspense · Hook</sub></td>
     <td align="center" width="25%"><a href="docs/screenshots/lite/lite-04-photo.webp"><img src="docs/screenshots/lite/lite-04-photo.webp" alt="Lite Photo Editor" width="220"></a><br><sub><b>Lite Photo Editor</b><br>Auto Enhance · filters · text · collage</sub></td>
   </tr>
 </table>
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.5.0
+## ✨ What's new in v3.6.0
+
+**v3.6.0 — MemiCut Lite is now a basic Manhwa Recap editor; Memi Motion stays all-in-one:**
+- **Lite → basic editor only** — Basic (Simple) editing mode in Lite; Pro/Motion mode toggle removed. Lite keeps cutting, text, audio/voiceover, speed, effects, filters, transitions, stickers, templates and export.
+- **Recap Studio on Lite Home** — a dedicated **Manhwa Recap & Explanation** workspace with:
+  - **New 9:16 Recap / Shorts** and **New 16:9 YouTube Recap** project buttons
+  - Recap Styles, Auto Captions, Beat Sync, Smart Scene Cut, AI Thumbnail Maker, Photo Editor/Cover and Templates
+  - A 5-step “How to make a recap” guide (panels to video → voiceover/music → Recap FX → captions/styles → export & thumbnail)
+- **New “Manhwa Explain” quick style** — clean cinematic grade + gentle push-in + soft glow + crossfades for manhwa explanation videos (alongside Manhwa Recap, Suspense, Hook Intro, Anime Edit).
+- **Lite Home reorganised** — primary tiles: Recap Styles, Templates, Auto Captions, AI Thumbnail, Effect Store, Photo Editor. Smart Cut, Collage, Beat Sync, Idea Finder, Community & Updates in More tools. XML/CC moved to Motion only.
+- **Lite Effects → Recap FX tab** — hand-picked list for recap/explanation: Zoom Punch, Slow Zoom, Zoom, Jump Zoom, Tremble, Shake, Film, Glow, Vignette, Flash, Fade In/Out, Flicker.
+- **Lite editor simplified** — visual toolbar: Done · Effects · Filters · Adjust · Crop · Animation · More (no Mask/Object/Change BG/Text behind in Lite; Motion keeps everything).
+- Lite still ~1.1 MB; Memi Motion ~5.4 MB stays the all-in-one full app (Pro/Motion modes, Motion Lab, XML/CC importer & library, BG Remover, Upscaler, Retouch, Clone Eraser, AI Photo Edits, all AM/CapCut packs, 16-effect stacks).
 
 **v3.5.0 — MemiCut Lite is now truly light (~1.1 MB vs ~5.4 MB):**
 - **Why they were the same size before** — both APKs embedded the same single-file app plus the full offline AI model stack: TensorFlow.js (~1.5 MB), U²-Net background remover (~3 MB) and ESRGAN ×2/×4 upscalers (~2.4 MB). Lite only hid features at runtime, so the bytes were identical.
 - **Lite now strips those models from the build** — `lite.html` drops from 9.1 MB to 2.1 MB; compressed APK drops from **5.56 MB to ~1.1 MB** on device. Memi Motion stays ~5.4 MB with the full AI stack.
-- **Lite keeps the light editor** — video editor (Simple + Pro-lite), light packs, Photo Editor (crop, adjust, filters, effects, text, Auto Enhance, stickers, collage, canvas templates), AI Thumbnail Maker (Gemini), XML/CC, Smart Cut, background export, draft safety & auto-update.
+- **Lite keeps the light basic editor** — recap/basic video editing, light packs, Photo Editor (crop, adjust, filters, effects, text, Auto Enhance, stickers, collage, canvas templates), AI Thumbnail Maker (Gemini), Smart Cut, background export, draft safety & auto-update. (v3.6.0 moves XML/CC to Motion and makes Lite Basic-only.)
 - **Motion-only features are clearly marked in Lite** — offline **BG Remover**, **Image Upscaler**, **Motion Lab**, **Portrait Retouch**, **Clone Eraser**, **AI Photo Edits**, XML/CC heavy packs and 16-effect stacks stay in Memi Motion. Lite buttons/tiles for local AI tools are removed and old routes show a friendly “Available in Memi Motion” note.
 - **Lite About licences** no longer list TFJS/U²-Net/ESRGAN since those libraries are not bundled in Lite.
 - Both editions still share the same signing key and update directly over older installs without losing projects/media.
@@ -129,7 +141,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - **Paste Attributes / Copy Style** across clips.
   - **Multi-select + Group/Ungroup + Link element** transforms apply together.
 - **Effect quality recalibrated**: Shake / Cam Shake / Tremble now use natural CapCut/AM-style amplitude + **Subtle / Medium / Strong** presets instead of over-strong default.
-- **Quick Styles** (Lite-friendly, also in Full): Anime Edit, Manhwa Recap, Hook Intro, Suspense.
+- **Quick Styles / Recap Styles** (Lite-friendly, also in Full): Anime Edit, Manhwa Recap, **Manhwa Explain**, Hook Intro, Suspense.
 - **Smart Scene Cut** — offline scene detection → creates a project with one clip per scene, or splits the selected clip at cuts.
 - **Project Cover / Thumbnail picker** — capture current frame, choose image, or use AI Thumbnail Maker; custom cover survives later edits.
 - **AI Thumbnail Maker** (both editions) — Prompt Builder (offline): title/kicker, 5 layouts, 6 expressions, 6 palettes + custom colours, character image (mandatory), auto brand detection + logo refs, style ref, live 16:9 SVG preview, detailed prompt + numbered attachment checklist, fix-prompt chips, history, draft autosave, copy / open ChatGPT / open Gemini. **Direct Gemini image generation** with your own free key, download PNG, set as project cover, edit in Photo Editor; falls back cleanly to Prompt Builder.
@@ -170,7 +182,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.5.0.apk` (~5.4 MB) and `MemiCut-Lite-v3.5.0.apk` (~1.1 MB) (built by Actions).
+  - Latest stable release: `MemiMotion-v3.6.0.apk` (~5.4 MB) and `MemiCut-Lite-v3.6.0.apk` (~1.1 MB) (built by Actions).
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.

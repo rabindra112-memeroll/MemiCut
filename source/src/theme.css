@@ -239,3 +239,10 @@ body { letter-spacing: -0.005em; }
 .continue-card .cc-name { font-size: 14px; font-weight: 600; line-height: 18px; }
 .continue-card .cc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
 .continue-card .cc-go { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+
+/* Recap Studio & Lite basic layout (v3.6.0) */
+.recap-cta { margin: 0 16px 10px; width: calc(100% - 32px); }
+.recap-cta .cc-thumb { color: var(--secondary); font-weight: 800; }
+.recap-step { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 19px; color: var(--muted); }
+.recap-step:last-child { border-bottom: none; padding-bottom: 2px; }
+.recap-step b { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-tint); color: var(--secondary); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: none; margin-top: 1px; }

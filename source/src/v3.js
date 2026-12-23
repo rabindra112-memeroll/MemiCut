@@ -1446,6 +1446,7 @@ const V3 = (() => {
   const QUICK_STYLES = [
     { id: 'q_anime', name: 'Anime Edit', icon: 'sparkles', desc: 'Punch zoom, vivid anime colour, flash cuts and a soft glow — classic anime recap.', filter: 'flt_vivid', fx: [['fx_zoom_punch', { amount: 118, duration: 0.24, trigger: 'once' }], ['fx_ins_slow_zoom', { strength: 14, direction: 'in', curve: 'smooth' }], ['fx_glow', { radius: 12, intensity: 35, threshold: 62, tint: '#BFDBFE' }]], trans: 'tr_flash' },
     { id: 'q_manhwa', name: 'Manhwa Recap', icon: 'book', desc: 'Cinematic slow push-in, moody film grade and vignette — clean recap look.', filter: 'flt_moody', fx: [['fx_ins_slow_zoom', { strength: 20, direction: 'in', curve: 'smooth' }], ['fx_ins_film', { grain: 16, flicker: 8, vignette: 34, speed: 6 }]], trans: 'tr_crossfade' },
+    { id: 'q_explain', name: 'Manhwa Explain', icon: 'captions', desc: 'Narration-friendly look: clean cinematic grade, gentle push-in and soft glow — made for manhwa explanation videos.', filter: 'flt_cinematic', fx: [['fx_ins_slow_zoom', { strength: 16, direction: 'in', curve: 'smooth' }], ['fx_glow', { radius: 10, intensity: 22, threshold: 66, tint: '#E2E8F0' }]], trans: 'tr_crossfade' },
     { id: 'q_hook', name: 'Hook Intro', icon: 'zap', desc: 'Zoom punch, flash and bright vivid colour so the first 3 seconds grab attention.', filter: 'flt_vivid', fx: [['fx_zoom_punch', { amount: 130, duration: 0.25, trigger: 'once' }], ['fx_flash', { color: '#FFFFFF', amount: 75, duration: 0.18, trigger: 'once' }], ['fx_ins_zoom', { strength: 12, interval: 1.0, ease: 'punch' }]], trans: 'tr_flash' },
     { id: 'q_suspense', name: 'Suspense', icon: 'eye', desc: 'Gentle tremble, slow zoom and dark vignette for tense story moments.', filter: 'flt_moody', fx: [['fx_ins_tremble', { intensity: 5, speed: 9, rotation: 0.4 }], ['fx_ins_slow_zoom', { strength: 24, direction: 'in', curve: 'linear' }], ['fx_vignette', { amount: 52, softness: 42 }]], trans: 'tr_dip_black' },
   ];
@@ -1470,7 +1471,7 @@ const V3 = (() => {
     const el = h('div', null, UI.topbar('Quick Styles'), body, Shell.bottomNav(''));
     const render = () => {
       body.innerHTML = '';
-      body.append(h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('sparkles', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'One-tap styles' }), h('p', { text: 'Great for MemiCut Lite: ready looks that use only light bundled effects. Works in Memi Motion too.' }))));
+      body.append(h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('sparkles', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'One-tap styles' }), h('p', { text: LITE ? 'Made for manhwa recap & explanation videos — one-tap grade, zoom, film and transitions. Also works in Memi Motion.' : 'One-tap looks for recap, anime and suspense edits — works with light bundled effects.' }))));
       QUICK_STYLES.forEach(st => {
         async function applyOrPick() {
           if (Ed.p) { Ed.edit(() => { applyQuickStyle(st.id, Ed.p); }, { structure: true, toolbar: true }); Ed.timeline && Ed.timeline.render(); Ed.renderToolbar(); UI.toast(st.name + ' applied to ' + (Ed.p.name || 'project'), { type: 'ok' }); if (!Nav.current() || Nav.current().name !== 'editor') setTimeout(() => { if (Ed.p) Nav.go('editor', { id: Ed.p.id }); }, 80); return; }
@@ -2843,17 +2844,69 @@ const V3 = (() => {
   });
 
   /* =================================================================
+     RECAP STUDIO — Lite-focused workspace for manhwa recap & explanation videos
+     ================================================================= */
+  Nav.register('recap', () => {
+    const body = h('div', { class: 'scroll' });
+    const el = h('div', null, UI.topbar('Recap Studio'), body, Shell.bottomNav(''));
+    const startProject = async (ratio, label) => {
+      try {
+        const p = await Projects.create({ name: 'Manhwa Recap ' + label, ratio, res: 1080, fps: 30, bg: '#000000', mode: 'simple' });
+        Shell.openProject(p.id, { fresh: true });
+      } catch (e) { UI.toast('Could not create project: ' + (e.message || e), { type: 'err' }); }
+    };
+    const row = (icon, title, sub, fn) => h('button', { class: 'li', style: 'width:100%;text-align:left', onclick: fn },
+      h('div', { class: 'li-ic' }, ic(icon, 'sm')),
+      h('div', { class: 'grow', style: 'min-width:0' }, h('div', { class: 'li-t', text: title }), h('div', { class: 'li-s', text: sub })),
+      ic('chevr', 'sm'));
+    U.append(body, [
+      h('div', { class: 'v3-hero', style: 'margin-top:10px' }, h('div', { class: 'ic-wrap' }, ic('book', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Manhwa Recap & Explanation' }), h('p', { text: 'A simple workflow for manhwa recap videos — panels to video, narration, captions, cinematic zoom, suspense effects and thumbnail.' }))),
+      h('div', { class: 'pad', style: 'display:flex;flex-direction:column;gap:10px;padding-top:12px' },
+        h('button', { class: 'btn primary block', onclick: () => startProject('9:16', 'Shorts') }, ic('plus', 'sm'), 'New 9:16 Recap / Shorts'),
+        h('button', { class: 'btn secondary block', onclick: () => startProject('16:9', 'YouTube') }, ic('plus', 'sm'), 'New 16:9 YouTube Recap')),
+      h('div', { class: 'group-h' }, 'Recap tools'),
+      h('div', { class: 'card group list', style: 'margin:0 16px' },
+        row('book', 'Recap Styles', 'Manhwa Recap · Manhwa Explain · Suspense · Hook Intro', () => Nav.go('quickstyle')),
+        row('captions', 'Auto Captions', 'Hinglish / Hindi / English captions with 6 styles', () => AIScreens.captionsFromHub()),
+        row('beat', 'Beat Sync', 'Auto-cut clips and add effects on music beats', () => AIScreens.beatsFromHub()),
+        row('scissors', 'Smart Scene Cut', 'Detect scene changes in an episode and split into clips', () => Nav.go('scenecut')),
+        row('sparkles', 'AI Thumbnail Maker', 'Prompt Builder + Gemini thumbnail for your recap', () => Nav.go('thumb')),
+        row('brush', 'Photo Editor / Cover', 'Edit panels, covers, crops, filters & text', () => Nav.go('photo')),
+        row('layout', 'Templates', 'Ready project templates and aspect ratios', () => Nav.tab('templates'))),
+      h('div', { class: 'group-h' }, 'How to make a recap'),
+      h('div', { class: 'card', style: 'margin:0 16px;padding:14px 16px' },
+        h('div', { class: 'recap-step' }, h('b', { text: '1' }), h('span', null, 'Create a 9:16 or 16:9 recap project, then add manhwa panels / clips as photos or video.')),
+        h('div', { class: 'recap-step' }, h('b', { text: '2' }), h('span', null, 'Record a voiceover or add music: tap a clip or empty timeline → Audio → Voiceover / Music.')),
+        h('div', { class: 'recap-step' }, h('b', { text: '3' }), h('span', null, 'Open the clip → Effects → Recap FX (zoom, shake, film, glow, vignette) and add Animation for motion.')),
+        h('div', { class: 'recap-step' }, h('b', { text: '4' }), h('span', null, 'Run Auto Captions for narration text, then apply Recap Styles → Manhwa Recap / Manhwa Explain.')),
+        h('div', { class: 'recap-step' }, h('b', { text: '5' }), h('span', null, 'Export video (background export supported) and make a click-worthy thumbnail in AI Thumbnail Maker.'))),
+      h('div', { class: 't-cap muted', style: 'padding:12px 20px 24px;text-align:center', text: 'MemiCut Lite is the basic recap editor. For XML/CC, Motion Lab, BG Remover, Upscaler, retouch & all packs use Memi Motion.' }),
+    ]);
+    return { el };
+  });
+
+  /* =================================================================
      HOME — brand-aware launcher with all v3 tools
      ================================================================= */
   function openMoreToolsHub() {
-    const tiles = [
+    const tiles = LITE ? [
+      ['scissors', 'Smart Cut', () => Nav.go('scenecut')],
+      ['export', 'Export Queue', () => Nav.go('exportqueue')],
+      ['layout', 'Collage Maker', () => openCollageBuilder()],
+      ['beat', 'Beat Sync', () => AIScreens.beatsFromHub()],
+      ['fileimp', 'Import .crea', () => Shell.importCrea()],
+      ['bulb', 'Idea Finder', () => Nav.go('idea')],
+      ['globe', 'Community', () => Nav.go('community')],
+      ['refresh', 'Updates', () => Nav.go('updates')],
+    ] : [
       ['sparkles', 'Quick Styles', () => Nav.go('quickstyle')],
       ['export', 'Export Queue', () => Nav.go('exportqueue')],
       ['layout', 'Collage Maker', () => openCollageBuilder()],
       ['fileimp', 'Import .crea', () => Shell.importCrea()],
       ['bulb', 'Idea Finder', () => Nav.go('idea')],
       ['captions', 'Auto Captions', () => AIScreens.captionsFromHub()],
-      ...(LITE ? [] : [['wand', 'BG Remover', () => Nav.go('bgremove')], ['upscale', 'Upscaler', () => Nav.go('upscale')]]),
+      ['wand', 'BG Remover', () => Nav.go('bgremove')],
+      ['upscale', 'Upscaler', () => Nav.go('upscale')],
       ['globe', 'Community', () => Nav.go('community')],
       ['refresh', 'Updates', () => Nav.go('updates')],
     ];
@@ -2877,15 +2930,29 @@ const V3 = (() => {
     const tile = (icon, label, fn, hl) => h('button', { class: 'qtile' + (hl ? ' hl' : ''), onclick: fn }, h('div', { class: 'q-ic' }, ic(icon)), h('div', { class: 'q-t', text: label }));
     U.append(scroll, [
       banners,
-      h('div', { class: 'home-sub', text: LITE ? 'Light offline video + photo studio' : 'Offline video + photo studio · XML/CC · AI tools' }),
-      h('button', { class: 'create-card', style: 'margin-top:8px;margin-bottom:10px', onclick: () => Shell.newProjectSheet() }, h('span', { class: 'plus' }, ic('plus')), 'New Video Project'),
+      h('div', { class: 'home-sub', text: LITE ? 'Basic editor · Manhwa recap & explanation tools' : 'Offline video + photo studio · XML/CC · AI tools' }),
+      h('button', { class: 'create-card', style: 'margin-top:8px;margin-bottom:10px', onclick: () => Shell.newProjectSheet() }, h('span', { class: 'plus' }, ic('plus')), LITE ? 'New Recap / Video Project' : 'New Video Project'),
+      LITE ? h('button', { class: 'continue-card recap-cta', onclick: () => Nav.go('recap') },
+        h('div', { class: 'cc-thumb' }, ic('book')),
+        h('div', { class: 'grow', style: 'min-width:0' },
+          h('div', { class: 'cc-kicker', text: 'MANHWA RECAP & EXPLANATION' }),
+          h('div', { class: 'cc-name ell', text: 'Recap Studio' }),
+          h('div', { class: 'cc-sub ell', text: 'Panels to video, captions, voiceover, quick styles & thumbnail' })),
+        h('span', { class: 'cc-go', 'aria-hidden': 'true' }, ic('chevr', 'sm'))) : null,
       h('div', { class: 'quick' },
-        tile('layout', 'Templates', () => Nav.tab('templates')),
-        tile('brush', 'Photo Editor', () => Nav.go('photo'), true),
-        tile('sparkles', 'AI Thumbnail', () => Nav.go('thumb'), true),
-        tile('layers', 'XML / CC', () => Nav.go('cc'), true),
-        tile('download', 'Effect Store', () => Nav.go('packs')),
-        tile('scissors', 'Smart Cut', () => Nav.go('scenecut'))),
+        LITE ? h('div', { style: 'display:contents' },
+          tile('book', 'Recap Styles', () => Nav.go('quickstyle'), true),
+          tile('layout', 'Templates', () => Nav.tab('templates')),
+          tile('captions', 'Auto Captions', () => AIScreens.captionsFromHub(), true),
+          tile('sparkles', 'AI Thumbnail', () => Nav.go('thumb'), true),
+          tile('download', 'Effect Store', () => Nav.go('packs')),
+          tile('brush', 'Photo Editor', () => Nav.go('photo'))) : h('div', { style: 'display:contents' },
+          tile('layout', 'Templates', () => Nav.tab('templates')),
+          tile('brush', 'Photo Editor', () => Nav.go('photo'), true),
+          tile('sparkles', 'AI Thumbnail', () => Nav.go('thumb'), true),
+          tile('layers', 'XML / CC', () => Nav.go('cc'), true),
+          tile('download', 'Effect Store', () => Nav.go('packs')),
+          tile('scissors', 'Smart Cut', () => Nav.go('scenecut')))),
       h('button', { class: 'home-more-row', onclick: openMoreToolsHub }, h('span', { class: 'hm-l' }, ic('moreh', 'sm'), 'More tools'), ic('chevr', 'sm')),
       continueWrap,
       h('div', { class: 'section-h' }, h('h2', { text: 'Recent projects' }), h('button', { class: 'link', onclick: () => Nav.tab('projects') }, 'See all')),
@@ -3030,7 +3097,7 @@ const V3 = (() => {
             ['ratio', 'Canvas', () => P.canvas()],
           ]);
           section('Studio', [
-            ['layers', 'XML / CC', () => ccSheet()], ['image', 'Cover', () => openCoverPicker()],
+            !LITE ? ['layers', 'XML / CC', () => ccSheet()] : null, ['image', 'Cover', () => openCoverPicker()],
             ['sparkles', 'Quick Style', () => Nav.go('quickstyle')], ['scissors', 'Smart Cut', () => Nav.go('scenecut')],
             ['brush', 'Photo Editor', () => Nav.go('photo')], ['music', 'Sounds', () => E.sfxSheet()],
           ]);
@@ -3043,20 +3110,20 @@ const V3 = (() => {
       }
       const dis = { disabled: lk };
       section('Layer', [
-        ['move', 'Move', () => P.transform(), dis], ['layers', 'Object', () => openObjectPanel(), {}],
+        ['move', 'Move', () => P.transform(), dis], !LITE ? ['layers', 'Object', () => openObjectPanel(), {}] : null,
         ['scissors', 'Split', () => E.splitSel(), dis], ['dup', 'Duplicate', () => E.duplicateSel(), dis],
         (t === 'video' || t === 'image' || t === 'audio') ? ['replace', 'Replace', () => E.replaceMedia(), dis] : null,
       ]);
       section('Style', [
         ['opacity', 'Opacity', () => P.opacity(), dis], ['zap', 'Enhance', () => openEnhance(), dis],
-        (t === 'video' || t === 'image' || t === 'placeholder') ? ['brush', 'Change BG', () => openChangeBg(), dis] : null,
+        (!LITE && (t === 'video' || t === 'image' || t === 'placeholder')) ? ['brush', 'Change BG', () => openChangeBg(), dis] : null,
         pro ? ['diamond', 'Keyframes', () => P.keyframes(), dis] : null,
         pro ? ['layers', 'Blending', () => P.blend(), dis] : null,
         pro ? ['border', 'Border', () => P.border(), dis] : null,
         (!main && pro) ? ['blend', 'In / Out', () => P.inout(), dis] : null,
         (!main && pro) ? ['up', 'Order', () => openOrderSheet(l), dis] : null,
         (t === 'text' || t === 'caption') ? ['text', 'Text anim', () => P.textAnim(), dis] : null,
-        (t === 'text' || t === 'caption') ? ['layers', 'Text behind', () => textBehind(), dis] : null,
+        (!LITE && (t === 'text' || t === 'caption')) ? ['layers', 'Text behind', () => textBehind(), dis] : null,
         t === 'video' ? ['link', l.muted ? 'Link audio' : 'Unlink audio', () => unlinkAudio(l), dis] : null,
       ]);
       if (E.isMotion() && M.isVisual(l)) section('Motion', [['zap', 'Motion Lab', () => P.motionLab(), dis]]);
@@ -3088,7 +3155,7 @@ const V3 = (() => {
       if (t === 'text' || t === 'caption') {
         items.push(add('edit', 'Edit', () => P.textEdit(), dis), add('text', 'Font', () => P.font(), dis), add('palette', 'Style', () => P.textStyle(), dis));
         if (t === 'caption') items.push(add('captions', 'Caption', () => P.captionStyle(), dis));
-        items.push(add('sparkles', 'Animation', () => openAnimations(), dis), add('layers', 'Object', () => openObjectPanel(), {}), moreBtn);
+        items.push(add('sparkles', 'Animation', () => openAnimations(), dis), !LITE ? add('layers', 'Object', () => openObjectPanel(), {}) : null, moreBtn);
       } else if (t === 'shape') {
         items.push(add('shapes', 'Shape', () => P.shape(), dis), add('effects', 'Effects', () => P.effects(), dis), add('sparkles', 'Animation', () => openAnimations(), dis), add('move', 'Move', () => P.transform(), dis), add('layers', 'Object', () => openObjectPanel(), {}), moreBtn);
       } else if (t === 'solid') {
@@ -3096,8 +3163,12 @@ const V3 = (() => {
       } else if (t === 'audio') {
         items.push(add('speed', 'Speed', () => P.speed(), dis), add('volume', 'Volume', () => P.volume(), dis), add('brush', 'Clean up', () => openAudioCleanup(), dis), add('beat', 'Beats', () => P.beats(l.id), dis), moreBtn);
       } else {
-        // video / image / placeholder
-        items.push(add('effects', 'Effects', () => P.effects(), dis), add('palette', 'Filters', () => P.filters(), dis), add('sliders', 'Adjust', () => P.adjust(), dis), add('fit', 'Crop', () => P.crop(), dis), add('layers', 'Mask', () => openMask(), dis), add('sparkles', 'Animation', () => openAnimations(), dis), add('copy', 'Object', () => openObjectPanel(), {}), moreBtn);
+        // video / image / placeholder — Lite keeps basic tools; Motion adds Mask & Object
+        items.push(add('effects', 'Effects', () => P.effects(), dis), add('palette', 'Filters', () => P.filters(), dis), add('sliders', 'Adjust', () => P.adjust(), dis), add('fit', 'Crop', () => P.crop(), dis));
+        if (!LITE) items.push(add('layers', 'Mask', () => openMask(), dis));
+        items.push(add('sparkles', 'Animation', () => openAnimations(), dis));
+        if (!LITE) items.push(add('copy', 'Object', () => openObjectPanel(), {}));
+        items.push(moreBtn);
       }
       U.append(bar, items);
     };
