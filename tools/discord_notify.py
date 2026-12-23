@@ -26,6 +26,13 @@ WEB_FULL = "https://rabindra112-memeroll.github.io/MemiCut/"
 WEB_LITE = "https://rabindra112-memeroll.github.io/MemiCut/lite.html"
 ICON = "https://raw.githubusercontent.com/" + REPO + "/main/icon-512.png"
 HERO = "https://raw.githubusercontent.com/" + REPO + "/main/docs/screenshots/hero.jpg"
+TG_CHANNEL = "https://t.me/MemiCutUpdates"
+TG_GROUP = "https://t.me/+3r-lhJDE7ksxMjk1"
+YOUTUBE = "https://youtube.com/@gunxplains"
+YOUTUBE_BACKUP = "https://youtube.com/@rdmanhwarecaps"
+INSTAGRAM = "https://www.instagram.com/gunxplains"
+DISCORD_INVITE = "https://discord.gg/PFaAyBzNzb"
+RELEASES = BASE + "/releases/latest"
 
 
 def env(name, default=""):
@@ -99,6 +106,16 @@ def embed(title, description, color, fields=None, url=None, image=None, footer="
     return e
 
 
+def links_value():
+    return (f"[Telegram updates]({TG_CHANNEL}) · [Community group]({TG_GROUP}) · "
+            f"[YouTube]({YOUTUBE}) · [YouTube backup]({YOUTUBE_BACKUP}) · "
+            f"[Instagram]({INSTAGRAM}) · [Discord]({DISCORD_INVITE}) · [GitHub]({BASE})")
+
+
+def links_field():
+    return {"name": "🔗 Follow & join", "value": links_value(), "inline": False}
+
+
 def payload(kind):
     if kind == "updates":
         r = release_info()
@@ -116,6 +133,7 @@ def payload(kind):
                     {"name": "📱 Android APKs (10+)", "value": f"[Memi Motion]({r['apk_motion']})" + (f" · {r['motion_size']}" if r['motion_size'] else "") + f"\n[MemiCut Lite]({r['apk_lite']})" + (f" · {r['lite_size']}" if r['lite_size'] else ""), "inline": True},
                     {"name": "🌐 Web apps", "value": f"[Memi Motion]({WEB_FULL})\n[MemiCut Lite]({WEB_LITE})", "inline": True},
                     {"name": "📄 Release notes + checksums", "value": f"[GitHub Release {r['tag']}]({r['release_url']}) · [SHA256]({r['sha_url']})"},
+                    links_field(),
                 ],
                 url=r["release_url"],
                 image=HERO,
@@ -138,6 +156,7 @@ def payload(kind):
                     {"name": "Memi Motion — full editor", "value": f"{WEB_FULL}", "inline": False},
                     {"name": "MemiCut Lite — light editor", "value": f"{WEB_LITE}", "inline": False},
                     {"name": "Store & CC files", "value": f"Downloadable packs and CC presets sync from the website automatically.\n[Release notes]({r['release_url']})", "inline": False},
+                    links_field(),
                 ],
                 url=WEB_FULL,
                 footer="MemiCut website · memicut.github.io/MemiCut",
@@ -158,6 +177,7 @@ def payload(kind):
                     {"name": "Memi Motion", "value": f"[Download APK]({r['apk_motion']})\nAndroid 10+ · debug-signed sideload", "inline": True},
                     {"name": "MemiCut Lite", "value": f"[Download APK]({r['apk_lite']})\nAndroid 10+ · light version", "inline": True},
                     {"name": "Install / update", "value": "GitHub Releases or Obtainium. Save projects before updating. Checksums: SHA256SUMS.txt in release assets.", "inline": False},
+                    links_field(),
                 ],
                 url=r["release_url"],
                 footer="MemiCut App · APK releases",
@@ -195,9 +215,32 @@ def payload(kind):
                 fields=[
                     {"name": "Memi Motion", "value": WEB_FULL, "inline": True},
                     {"name": "MemiCut Lite", "value": WEB_LITE, "inline": True},
+                    links_field(),
                 ],
                 url=WEB_FULL,
                 footer="MemiCut website · auto-notify on main",
+            )],
+        }
+
+    if kind == "links":
+        return {
+            "username": "MemiCut Links",
+            "content": "🔗 **MemiCut — All Links**",
+            "allowed_mentions": {"parse": []},
+            "embeds": [embed(
+                "🔗 MemiCut — All Links",
+                "Apps, updates, socials & downloads — sab ek jagah.",
+                0x3B6CF6,
+                fields=[
+                    {"name": "🌐 Web apps (offline PWA)", "value": f"[Memi Motion — full editor]({WEB_FULL})\n[MemiCut Lite — basic recap editor]({WEB_LITE})", "inline": False},
+                    {"name": "📲 Android APKs (10+)", "value": f"[Latest APK downloads]({RELEASES})\nMemi Motion (~5.4 MB) · MemiCut Lite (~1.1 MB)", "inline": False},
+                    {"name": "📢 Telegram", "value": f"[Updates channel]({TG_CHANNEL})\n[Community & beta testing group]({TG_GROUP})", "inline": True},
+                    {"name": "▶️ YouTube", "value": f"[Main — @gunxplains]({YOUTUBE})\n[Backup — @rdmanhwarecaps]({YOUTUBE_BACKUP})", "inline": True},
+                    {"name": "📸 Instagram", "value": f"[@gunxplains]({INSTAGRAM})", "inline": True},
+                    {"name": "🐙 GitHub & 💬 Discord", "value": f"[GitHub repository]({BASE})\n[Discord server]({DISCORD_INVITE})", "inline": False},
+                ],
+                url=WEB_FULL,
+                footer="MemiCut Lite + Memi Motion · all links",
             )],
         }
 
@@ -207,7 +250,7 @@ def payload(kind):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args:
-        raise SystemExit("Usage: discord_notify.py updates|website|app|app-ci|website-ci [--dry-run]")
+        raise SystemExit("Usage: discord_notify.py updates|website|app|app-ci|website-ci|links [--dry-run]")
     kind = args[0]
     data = payload(kind)
     if "--dry-run" in sys.argv:

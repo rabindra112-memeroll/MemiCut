@@ -1,0 +1,26 @@
+name: Discord — Post all-links card (MemiCut channels)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Post links card — #memicut-updates
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_UPDATES }}
+        run: python3 tools/discord_notify.py links
+      - name: Post links card — #memicut-website
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_WEBSITE }}
+        run: python3 tools/discord_notify.py links
+      - name: Post links card — #memicut-app
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_APP }}
+        run: python3 tools/discord_notify.py links

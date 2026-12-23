@@ -819,3 +819,9 @@ Interpretation — **Object tool = universal layer/object selection & management
 ### R21. Telegram channel description updated (2026-12-23)
 - User granted bot Change Channel Info permission. Ran `telegram-channel-links.yml` in `descriptions-only` mode: channel setChatDescription returned 200 (description now includes community group, Discord, YouTube, Instagram links). Group setChatDescription returned 400 "not enough rights to set chat description" — group admin still needs Change Group Info permission (channel permissions are separate). Pinned links message + inline buttons already live.
 - Clarified: Telegram Bot API does not allow a bot to add other bots to groups/channels; user must add Rose (@MissRose_bot) and Shieldy (@shieldy_bot) manually and promote with Delete messages + Ban users. @MemiCutOfficialBot runs via GitHub Actions (no always-on webhook server), so live bad-word moderation is handled by those dedicated bots.
+
+### R22. Discord all-links cards & channel link guide (2026-12-23)
+- User asked to add all links (Telegram channel/group, YouTube main/backup, Instagram, Discord, GitHub, MemiCut downloads/websites, APKs) to Discord server RD MANHWA RECAPS.
+- Extended `tools/discord_notify.py`: added shared `links_field()` ("🔗 Follow & join") to updates/website/app/website-ci embeds; added `links` payload (clean all-links card with web apps, latest APK downloads, Telegram updates/community, YouTube main+backup, Instagram, GitHub, Discord).
+- Added `.github/workflows/discord-channel-links.yml` (workflow_dispatch) to post all-links card to #memicut-updates, #memicut-website, #memicut-app via existing webhook secrets.
+- Added `docs/DISCORD-LINKS.md` with ready-to-copy/pin messages for #my-channels, #instagram, #all-websites, #memicut-updates, #memicut-website, #memicut-app, #server-info (other channels need manual posting or new webhooks since no webhook/bot for them yet).
