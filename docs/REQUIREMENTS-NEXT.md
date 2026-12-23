@@ -809,3 +809,9 @@ Interpretation — **Object tool = universal layer/object selection & management
 - User reported Telegram channel showing a "commit" option/link on website updates (and "Leave a comment" buttons).
 - Removed git commit hash/actor/"commit" link and raw SHA from Telegram `website-ci` and Discord `website-ci` messages (tools/telegram_notify.py, tools/discord_notify.py); cleaned notify-website workflow (dropped COMMIT_URL env). Website updates now show user-friendly title + reload note + web links only.
 - "Leave a comment" on channel posts comes from Telegram's linked Discussion group (MemiCut Community) — channel owner can unlink it in Telegram Channel Settings → Discussion if comments are not wanted; group can remain separate.
+
+### R20. Telegram channel links + moderation recommendations (2026-12-23)
+- User asked to add useful moderation bots for community group (auto-delete abuses/bad words/manage community) and put Discord/YouTube/Instagram links on Telegram channel.
+- Extended `tools/telegram_notify.py`: added `channel-links` message (Discord server, YouTube main+backup, Instagram, web apps, APK releases, community group), inline keyboard buttons for channel posts (`updates`, `website-ci`, `app-ci`, `channel-links`), links also in release/website/app-ci posts; `--pin` pins links message; `--set-descriptions` updates channel & group descriptions with links/rules via Bot API.
+- Added `.github/workflows/telegram-channel-links.yml` (workflow_dispatch) to send/pin links message and set descriptions using existing secrets (no token printed).
+- Added `docs/TELEGRAM-MODERATION.md`: recommends 2 bots only — Rose (@MissRose_bot) for welcome/captcha/bad-word blacklist/anti-flood/warnings and Shieldy (@shieldy_bot) for join captcha/spam-bot filtering; steps to add/promote with necessary admin rights + built-in Telegram anti-spam settings; explains bots must be added manually by group owner.

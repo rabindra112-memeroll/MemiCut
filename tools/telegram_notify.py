@@ -25,6 +25,13 @@ REPO = "rabindra112-memeroll/MemiCut"
 BASE = "https://github.com/" + REPO
 WEB_FULL = "https://rabindra112-memeroll.github.io/MemiCut/"
 WEB_LITE = "https://rabindra112-memeroll.github.io/MemiCut/lite.html"
+DISCORD = "https://discord.gg/PFaAyBzNzb"
+YOUTUBE = "https://youtube.com/@gunxplains"
+YOUTUBE_BACKUP = "https://youtube.com/@rdmanhwarecaps"
+INSTAGRAM = "https://www.instagram.com/gunxplains"
+RELEASES = BASE + "/releases/latest"
+CHANNEL_LINK = "https://t.me/MemiCutUpdates"
+GROUP_LINK = "https://t.me/+3r-lhJDE7ksxMjk1"
 
 
 def env(name, default=""):
@@ -97,6 +104,9 @@ def message(kind):
             "",
             f"📄 <a href=\"{r['release_url']}\">Release notes</a> · <a href=\"{r['sha_url']}\">SHA256SUMS</a>",
             "",
+            "🔗 <b>Follow &amp; join</b>",
+            f"💬 <a href=\"{DISCORD}\">Discord server</a> · ▶️ <a href=\"{YOUTUBE}\">YouTube</a> · 📸 <a href=\"{INSTAGRAM}\">Instagram</a>",
+            "",
             "No login · media stays on your device · <a href=\"https://github.com/rabindra112-memeroll/MemiCut#screenshots\">Screenshots</a>",
         ]
         return "\n".join(lines)[:4090]
@@ -113,6 +123,7 @@ def message(kind):
             "",
             "🧪 Bugs / feedback: reply in this group, or app → Settings/About → Troubleshooting → Create bug report → <b>Send to MemiCut Bugs</b>.",
             f"📢 Updates channel: {esc(channel_label())}",
+            f"💬 <a href=\"{DISCORD}\">Discord</a> · ▶️ <a href=\"{YOUTUBE}\">YouTube</a> · 📸 <a href=\"{INSTAGRAM}\">Instagram</a>",
         ]
         return "\n".join(lines)[:4090]
 
@@ -126,6 +137,8 @@ def message(kind):
             "",
             "PWA already installed? Reload once to get the update.",
             f"👉 <a href=\"{WEB_FULL}\">Memi Motion</a> · <a href=\"{WEB_LITE}\">MemiCut Lite</a>",
+            "",
+            f"💬 <a href=\"{DISCORD}\">Discord server</a> · ▶️ <a href=\"{YOUTUBE}\">YouTube</a> · 📸 <a href=\"{INSTAGRAM}\">Instagram</a>",
         ])[:4090]
 
     if kind == "app-ci":
@@ -138,6 +151,22 @@ def message(kind):
             f"Artifacts: <a href=\"{run_url}\">open GitHub Actions run</a> (GitHub login needed).",
             "",
             "Tagged releases publish APKs automatically to GitHub Releases + this channel.",
+            f"💬 <a href=\"{DISCORD}\">Discord</a> · ▶️ <a href=\"{YOUTUBE}\">YouTube</a> · 📸 <a href=\"{INSTAGRAM}\">Instagram</a>",
+        ])[:4090]
+
+    if kind == "channel-links":
+        return "\n".join([
+            "🔗 <b>MemiCut — Follow &amp; Join</b>",
+            "",
+            f"💬 <b>Discord server</b> — updates, bug reports &amp; community: <a href=\"{DISCORD}\">discord.gg/PFaAyBzNzb</a>",
+            f"▶️ <b>YouTube</b> — tutorials &amp; MemiCut videos: <a href=\"{YOUTUBE}\">@gunxplains</a> · backup <a href=\"{YOUTUBE_BACKUP}\">@rdmanhwarecaps</a>",
+            f"📸 <b>Instagram</b> — reels &amp; updates: <a href=\"{INSTAGRAM}\">@gunxplains</a>",
+            "",
+            f"🌐 <b>Web apps (offline PWA)</b>: <a href=\"{WEB_FULL}\">Memi Motion</a> · <a href=\"{WEB_LITE}\">MemiCut Lite</a>",
+            f"📲 <b>Download APKs</b>: <a href=\"{RELEASES}\">GitHub Releases</a>",
+            f"🧪 <b>Community &amp; beta testing</b>: <a href=\"{GROUP_LINK}\">MemiCut Community group</a>",
+            "",
+            "No login · no watermark · media stays on your device.",
         ])[:4090]
 
     raise SystemExit("Unknown notification kind: " + kind)
@@ -153,10 +182,55 @@ def channel_label():
     return "MemiCut Updates"
 
 
+def channel_description():
+    return ("MemiCut / Memi Motion official updates — APKs, web apps, features & fixes.\n"
+            f"Community & beta testing: {GROUP_LINK}\n"
+            f"Discord: {DISCORD} · YouTube: {YOUTUBE} · Instagram: {INSTAGRAM}")
+
+
+def group_description():
+    return ("MemiCut Community — beta testing, bugs, feedback & editing talk.\n"
+            "Rules: Be respectful. No abuse, hate, spam or self-promotion.\n"
+            "Bad words / spam are auto-deleted and rule breakers may be muted or banned.\n"
+            f"Updates channel: {CHANNEL_LINK}\n"
+            f"Discord: {DISCORD} · YouTube: {YOUTUBE} · Instagram: {INSTAGRAM}")
+
+
+def inline_markup(kind):
+    if kind not in ("updates", "website-ci", "app-ci", "channel-links"):
+        return None
+    return {"inline_keyboard": [
+        [{"text": "▶️ YouTube", "url": YOUTUBE}, {"text": "📸 Instagram", "url": INSTAGRAM}],
+        [{"text": "💬 Discord server", "url": DISCORD}, {"text": "🌐 Web app", "url": WEB_FULL}],
+        [{"text": "📲 GitHub Releases", "url": RELEASES}],
+    ]}
+
+
+def api_call(token, method, payload, timeout=20):
+    url = "https://api.telegram.org/bot" + token + "/" + method
+    req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "MemiCut-Notify/1.0"}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as res:
+            raw = res.read().decode("utf-8", "replace")
+            try:
+                return res.status, json.loads(raw)
+            except Exception:
+                return res.status, {}
+    except urllib.error.HTTPError as e:
+        desc = ""
+        try:
+            desc = json.loads(e.read().decode("utf-8", "replace")).get("description", "")[:200]
+        except Exception:
+            pass
+        return e.code, {"description": desc}
+    except Exception as e:
+        return 0, {"description": e.__class__.__name__}
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     if not args:
-        raise SystemExit("Usage: telegram_notify.py updates|group-release|website-ci|app-ci [--dry-run] [--chat-id @x]")
+        raise SystemExit("Usage: telegram_notify.py updates|group-release|website-ci|app-ci|channel-links [--dry-run] [--pin] [--set-descriptions] [--chat-id @x]")
     kind = args[0]
     chat_id = env("TELEGRAM_CHAT_ID")
     for i, a in enumerate(sys.argv):
@@ -174,20 +248,25 @@ def main():
     thread = env("TELEGRAM_THREAD_ID")
     if thread and thread.isdigit():
         payload["message_thread_id"] = int(thread)
-    url = "https://api.telegram.org/bot" + token + "/sendMessage"
-    req = urllib.request.Request(url, data=json.dumps(payload, ensure_ascii=False).encode("utf-8"), headers={"Content-Type": "application/json", "User-Agent": "MemiCut-Notify/1.0"}, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=20) as res:
-            print(f"[telegram] {kind}: sent ({res.status})")
-    except urllib.error.HTTPError as e:
-        desc = ""
-        try:
-            desc = json.loads(e.read().decode("utf-8", "replace")).get("description", "")[:200]
-        except Exception:
-            pass
-        print(f"[telegram] {kind}: HTTP {e.code} {desc}")
-    except Exception as e:
-        print(f"[telegram] {kind}: send failed ({e.__class__.__name__})")
+    markup = inline_markup(kind)
+    if markup:
+        payload["reply_markup"] = markup
+    status, data = api_call(token, "sendMessage", payload)
+    if status == 200:
+        print(f"[telegram] {kind}: sent ({status})")
+        msg_id = (data.get("result") or {}).get("message_id")
+        if "--pin" in sys.argv and msg_id:
+            ps, pd = api_call(token, "pinChatMessage", {"chat_id": chat_id, "message_id": msg_id, "disable_notification": True})
+            print(f"[telegram] {kind}: pin ({ps})" + ("" if ps == 200 else " " + str(pd.get("description", ""))[:120]))
+    else:
+        print(f"[telegram] {kind}: HTTP {status} {str(data.get('description', ''))[:200]}")
+    if "--set-descriptions" in sys.argv:
+        cs, cd = api_call(token, "setChatDescription", {"chat_id": chat_id, "description": channel_description()})
+        print(f"[telegram] channel description ({cs})" + ("" if cs == 200 else " " + str(cd.get("description", ""))[:120]))
+        gid = env("TELEGRAM_GROUP_ID")
+        if gid:
+            gs, gd = api_call(token, "setChatDescription", {"chat_id": gid, "description": group_description()})
+            print(f"[telegram] group description ({gs})" + ("" if gs == 200 else " " + str(gd.get("description", ""))[:120]))
 
 
 if __name__ == "__main__":
