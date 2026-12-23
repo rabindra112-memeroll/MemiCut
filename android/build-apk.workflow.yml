@@ -1,0 +1,77 @@
+name: Build APKs — MemiCut Lite + Memi Motion
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'source/**'
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build single-file web apps
+        run: |
+          cd source
+          python3 build.py
+
+      - name: Copy apps into Android assets
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html android/app/src/main/assets/index.html
+          cp lite.html android/app/src/main/assets/lite.html
+          ls -lh android/app/src/main/assets
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build release APKs
+        run: |
+          cd android
+          gradle assembleMotionRelease assembleLiteRelease --no-daemon --stacktrace
+
+      - name: Collect APK artifacts
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/motion/release/app-motion-release.apk "dist/MemiMotion-v3.0.0.apk"
+          cp android/app/build/outputs/apk/lite/release/app-lite-release.apk "dist/MemiCut-Lite-v3.0.0.apk"
+          cd dist
+          sha256sum *.apk > SHA256SUMS.txt
+          ls -lh
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: memicut-v3-apks
+          path: dist/*
+
+      - name: Publish GitHub Release (stable tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/MemiMotion-v3.0.0.apk
+            dist/MemiCut-Lite-v3.0.0.apk
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
+          draft: false
+          prerelease: false

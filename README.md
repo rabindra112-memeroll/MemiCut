@@ -1,111 +1,137 @@
-# MemiCut
+# MemiCut — MemiCut Lite + Memi Motion
 
-**Light editor for anime & manhwa recaps.**  
-Offline, lag-free video editor with English/Hinglish UI, Simple | Pro | Motion modes, templates, keyframes, InShot-style effects, LUT filters, AI tools, and a Supabase community library with admin moderation.
+**Two apps, one repo, one shared offline engine.**
 
-- 🌐 **Web app / live preview:** https://8090-agrdyncaxurayq5my7xs5ow46q.instabox.tech/ (also served from this repo's `index.html`)
-- 🐙 **GitHub:** https://github.com/rabindra112-memeroll
-- 📦 **Releases / APK / OTA:** GitHub Releases (coming soon — Android 10+)
-- ▶️ **YouTube:** [@gunxplains](https://youtube.com/@gunxplains) · backup [@rdmanhwarecaps](https://youtube.com/@rdmanhwarecaps)
-- 📸 **Instagram:** https://www.instagram.com/gunxplains
-- 💬 **Discord:** https://discord.gg/PFaAyBzNzb
+| Edition | Live web app | What it is |
+|---|---|---|
+| **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | Light editor for older / low-RAM phones: **Simple + Pro-lite** only (no Motion mode), bundled light effects, basic Photo Editor, light packs only. |
+| **Memi Motion** | [`index.html`](https://rabindra112-memeroll.github.io/MemiCut/) | Full Alight Motion-style editor: **Simple + Pro + Motion**, Motion Lab, up to 16 effects per layer, XML/CC library + Alight Motion XML importer, all downloadable Alight Motion & CapCut-style packs, advanced Photo Editor and AI Thumbnail Maker. |
 
-> Play Store par publish nahi hoga. Distribution GitHub Releases (aur free alternative stores) se hoga.
+Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (built automatically by GitHub Actions) and are compatible with Obtainium / direct download.
 
----
+## ✨ What's new in v3.0.0
 
-## Repository layout
+### Video editor
+- **Three modes** (Motion only in Memi Motion): Simple, Pro, Motion + Motion Lab combos.
+- **Alight Motion-style downloadable packs** — 47 AM effect IDs mapped + CapCut-style effects & 12 filters:
+  - AM Colour & Grade (Lift, Exposure, Brightness/Contrast, Saturation/Vibrance, Channel Mixer, Highlight/Shadow, Colour Temperature, Threshold, Spectral Map, Gradient Overlay, Edge Glow, Long Shadow, Soft Glow, Glow, Fade, Rays)
+  - AM Blur & Focus (Gaussian Blur, Inner Blur, Zoom Blur 3, Motion Blur 1–4, Double Blur, Sharpen, Streaks)
+  - AM Distort & Warp (Tile, Random Displace, Fractal Warp 4, Wave Warp 2, Turbulent Displace, Pinch/Bulge 1–2, Circular Ripple, Displace Map Radial, Stretch Segment, Wipe)
+  - AM Motion FX (Flicker 2, Blink 2, Oscillate 3, Magnify Background, RGB Sep, Text Spacing/Transform)
+  - CapCut-style Effects (Anime Glow, Warm Fire, Cyber Neon, Vintage Film, Dream Blur, Crisp HDR, Noir B&W, Soft Skin)
+  - CapCut-style Filters — 12 presets
+  - Creator Font Pack, Anime Sticker Pack, Pre-made CC Library Pack
+- **Effect & Filter Store** — download once, use offline, delete anytime to save storage; packs are verified and stored in IndexedDB. Downloads fetch published files from `/packs/` with embedded offline fallback.
+- **CC / XML feature**
+  - Built-in CC library (White HDR, After Hours CR7, Tere Vaste, 8bit Thug, Aesthetic Spiritual, Anand Edit, Anime Neon Night) + save your own CC + delete/export.
+  - **Own MemiCut XML format** (`<memixml>`) for CC presets and full project XML export/import (in addition to `.crea`).
+  - **Alight Motion XML importer** — parses real AM project XML (tested with 6 real CC files, 47 unique effect IDs), maps effects, properties and keyframes, converts text overlays, and shows an **Import Report** for missing media/fonts/unsupported items. 100% AM fidelity is not guaranteed (internal media, custom fonts and paid plugins are not in XML).
+  - CC declares required packs → one-tap “Download required packs”.
+- **CapCut-style overlay tools**
+  - **Animations** for video/photo/overlay/text/shape: 21 In/Out presets, 7 loop, 4 combos.
+  - **Mask** tool: linear, mirror, rect, round, ellipse, triangle, star, heart, split; position/size/rotation, feather, expand, roundness, invert, keyframes.
+  - **Change BG** (colour / blur original / photo) behind cutout layers; Chroma Key + BG Remove supported.
+  - **Enhance & Quality** (offline Retouch / Video quality / AI UHD-style): Auto Enhance, Crisp HD, Soft Portrait, Anime Clear, HDR Punch, Night Bright, B&W + sliders; Upscale ×2/×4 for photos.
+  - **Unlink audio** from video to a separate track.
+  - **Text behind subject** helper (creates cutout subject above text, or guides green-screen flow).
+  - **Object tool** (InShot-style): All / Main tabs, multi-select rows or pick on preview, Front, Move Here, Edit Tracks, Copy, Duplicate, Split, Link element/Unlink, Group/Ungroup, Copy style/Paste style, Delete.
+  - **Paste Attributes / Copy Style** across clips.
+  - **Multi-select + Group/Ungroup + Link element** transforms apply together.
+- **Effect quality recalibrated**: Shake / Cam Shake / Tremble now use natural CapCut/AM-style amplitude + **Subtle / Medium / Strong** presets instead of over-strong default.
+- **Quick Styles** (Lite-friendly, also in Full): Anime Edit, Manhwa Recap, Hook Intro, Suspense.
+- **Smart Scene Cut** — offline scene detection → creates a project with one clip per scene, or splits the selected clip at cuts.
+- **Project Cover / Thumbnail picker** — capture current frame, choose image, or use AI Thumbnail Maker; custom cover survives later edits.
+- **AI Thumbnail Maker** (both editions) — Prompt Builder (offline): title/kicker, 5 layouts, 6 expressions, 6 palettes + custom colours, character image (mandatory), auto brand detection + logo refs, style ref, live 16:9 SVG preview, detailed prompt + numbered attachment checklist, fix-prompt chips, history, draft autosave, copy / open ChatGPT / open Gemini. **Direct Gemini image generation** with your own free key, download PNG, set as project cover, edit in Photo Editor; falls back cleanly to Prompt Builder.
+- **Audio Cleanup**: noise reduction, auto volume level, 80 Hz low cut, silence detection + trim start/end + markers.
+- **Favorites / Recents / Search** in Effects, CC/XML and Store.
+- **Export performance**
+  - **Smart passthrough** for untouched single clips (copies original H.264/AAC without re-encoding — 1m30s clip in seconds instead of minutes).
+  - Hardware-first encoder probing (`prefer-hardware`) with profile fallbacks, Fast (realtime/constant) vs Quality mode.
+  - **Export Queue** — queue multiple projects, live progress + ETA, retry/cancel, save completed files.
+  - APK phase adds Android foreground service so export survives minimizing the app/screen off.
+- **Low-RAM auto profile** — auto enables lighter preview and disables proxies on low-RAM devices, with a banner.
+- **About / Legal** — Privacy Policy, Copyright & Content Policy, Community Guidelines; report content/copyright queue; voucher-free links (YouTube ×2, Instagram, GitHub, Discord).
 
-| Path | What it is |
-|---|---|
-| `index.html` | Built single-file web app (~8.6 MB) — works offline, all fonts/models embedded. |
-| `manifest.webmanifest`, `sw.js` | PWA manifest + offline service worker. |
-| `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Cat-with-thug-glasses icon (cyan/blue ring, navy background, side lines removed). |
-| `source/build.py` | Rebuilds `index.html` from `source/src` + engine assets. |
-| `source/src/` | App source (`app.js`, `base.css`, `theme.css`, `i18n.js`, `luts.js`, `community.js`, `i18n/*.tsv`, `origin.html` reference shell). |
-| `source/assets/` | Font, icons, original icon uploads. |
-| `source/tools/` | PNG / icon processing helper scripts. |
-| `docs/REQUIREMENTS-NEXT.md` | Confirmed roadmap for the next phase (See below). |
+### Photo Editor (both editions; advanced tools in Memi Motion)
+- Standalone photo studio: free crop sliders + ratios (Original/1:1/4:3/3:4/4:5/9:16/16:9), rotate 90°, flip H/V.
+- Adjust: brightness, contrast, saturation, exposure, temperature, tint, vibrance, sharpen (preview + export parity).
+- 14 filters + all 12 CapCut filter pack presets, 8 photo effects (Soft Glow, Dream Blur, Vignette, Film Grain, Light Leak, Neon Edge, Retro Fade).
+- Text layer engine: 7 styles (Plain, Outline, Neon, Gradient, 3D, Comic, Curved), 7 fonts, colour/accent, drag on photo; emoji stickers (+ extras from pack).
+- **Remove BG** (offline U²-Net) + **Change BG** colour/blur original/photo, PNG transparency export.
+- **Auto Enhance** (histogram-based exposure/contrast/colour/sharpen), Upscale ×2/×4 (ESRGAN), **Portrait Retouch** (skin smooth, brighten, denoise, sharpen) and **Clone/Heal + Blur spot Object Eraser** in Memi Motion.
+- **AI Photo Edits** (Gemini own key, Memi Motion): object remove, background replace, expand, enhance, anime restyle; explicit tap only, offline tools unaffected.
+- **Collage Maker** (2–9 photos, 7 grids, 4 canvas ratios, spacing, radius, background) and **Sizes/Templates** (YouTube Thumbnail, Insta Post/Story, Reels, Meme).
+- Saved photo projects + recent list in IndexedDB; export JPG/PNG up to 4K.
 
-### Build locally
+### Android APK phase
+- Source in [`android/`](android): Android 10+ WebView wrapper with JavaScript bridge (`MemiCutAndroid`), MediaStore saving to `Movies/MemiCut` and `Pictures/MemiCut`, Android share sheet, document picker, mic permission for voiceover, keep-awake + foreground service (`ExportService`) for background export, hardware acceleration, back button → WebView history, external links open browser, **share-to-edit** (`Share → Memi Motion / MemiCut Lite` or Open with) for videos & photos up to 12 MB through the bridge.
+- Two flavors: `motion` (`com.memimotion.app`, Memi Motion) and `lite` (`com.memicut.lite`, MemiCut Lite), R8 minify + resource shrink.
+- GitHub Actions workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml): builds both web apps → copies assets → builds both APKs → uploads artifacts → attaches to GitHub Release on `v*` tags.
+- Release APKs are debug-keystore-signed for sideloading. For store publishing, replace signing config with your own keystore secrets.
+
+## 📱 Install / try
+
+- **Web (live)**
+  - Memi Motion (full): https://rabindra112-memeroll.github.io/MemiCut/
+  - MemiCut Lite: https://rabindra112-memeroll.github.io/MemiCut/lite.html
+  - Works offline after first load (PWA service worker caches the app + packs).
+- **APK**
+  - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
+  - Latest stable release: `MemiMotion-v3.0.0.apk` and `MemiCut-Lite-v3.0.0.apk` (built by Actions).
+  - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
+- **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
+- **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.
+
+## 🛠 Build from source
 
 ```bash
+# 1) Web apps (single self-contained HTML files)
 cd source
-python3 build.py        # writes repo-root index.html and copies PWA assets/icons
+python3 build.py
+# → ../index.html (Memi Motion full), ../lite.html (MemiCut Lite), ../packs/*.json
+
+# 2) Android APKs (requires JDK 17 + Android SDK; GitHub Actions does this for you)
+cp index.html lite.html ../android/app/src/main/assets/
+cd ../android
+gradle assembleMotionRelease assembleLiteRelease
 ```
 
-Only Python 3 is needed (no npm/pip dependencies).
+### Source layout
+```
+source/
+  build.py            # assembles single-file HTMLs from app.js + modules
+  src/
+    app.js            # core engine: catalog, model, media, MP4 muxer, WebCodecs codec, WebGL renderer, exporter, AI, templates, editor, panels, export UI
+    v3.js             # v3 layer: editions, packs/store, CC/XML importer, masks/animations/change BG/Object/Enhance/audio cleanup, AI Thumbnail, Photo Editor, Smart Cut, Quick Styles, Export Queue, Legal, Home
+    next.js           # About/Updates/OTA, troubleshooting logs, Cache Manager, Backup & Restore, Import/Export, captions, audio duck/volume keyframes
+    community.js      # Supabase community library, submissions, admin moderation
+    luts.js           # .cube LUT parser + runtime 3D LUT
+    i18n.js + i18n/   # English ⇄ Hinglish runtime translator dictionary
+    base.css, theme.css, origin.html (extracted CreaMotion engine + assets/fonts/models)
+  assets/ packs/ tools/
+android/              # WebView wrapper, 2 product flavors, foreground export service
+.github/workflows/    # APK build + release workflow
+docs/REQUIREMENTS-NEXT.md  # full requirements/notes history + analysis
+packs/                # published pack JSON files fetched by the Store
+```
+Edit only `source/src/*`, then run `python3 source/build.py`; never hand-edit generated `index.html` / `lite.html`.
 
----
+## 🔒 Privacy & legal
+- All media, projects, photo projects and packs stay in the device's private IndexedDB / localStorage; nothing is uploaded.
+- Internet is used only for Community sync (Supabase), update checks/OTA (GitHub), optional Gemini calls triggered by you with your own key, and links you tap.
+- See in-app **About → Legal**: Privacy Policy, Copyright & Content Policy, Community Guidelines. In-app pages are the canonical versions.
+- MemiCut Lite and Memi Motion are independent apps, not affiliated with or endorsed by Alight Motion, CapCut, InShot, Canva, PicsArt, PixelLab, Wink, Google or YouTube. All trademarks belong to their owners.
 
-## What's new in v2.1.0 (build 3)
+## 🔗 Links
+- YouTube main: https://youtube.com/@gunxplains
+- YouTube backup: https://youtube.com/@rdmanhwarecaps
+- Instagram: https://www.instagram.com/gunxplains
+- GitHub: https://github.com/rabindra112-memeroll
+- Discord: https://discord.gg/PFaAyBzNzb
 
-- **About MemiCut redesign** — cat logo/version badge, **Version 2.1.0 (3)**, **Star on GitHub**, and Community links: YouTube Main (`@gunxplains`), YouTube Backup (`@rdmanhwarecaps`), Instagram (`@gunxplains`), GitHub (`@rabindra112-memeroll`), Discord server.
-- **Updates page** — Current Version card, **Check for Updates** (latest stable GitHub release only; pre-releases/drafts ignored) → “App Up to Date” dialog or Update Available → GitHub download link.
-- **OTA updates** — About/Updates toggle (“Check for verified JS & UI updates from GitHub Releases on startup”), **Check for OTA update** (fetches `ota-manifest.json`, verifies SHA-256 bundle, saves it for next launch), Current bundle (Built-in / Downloaded OTA).
-- **Troubleshooting** — Detailed logging toggle (24-hour auto-off, up to 2 MB, stored in IndexedDB), Export logs (links, emails, keys & sign-in data redacted), Clear logs, **Create bug report** (description + optional screenshot + redacted logs packaged as `.zip`), Report a problem on Discord link. Automatic Discord bug-channel upload comes later when the channel/webhook exists.
-- **Data Management** — **Cache Manager** (storage estimate + clear thumbnails/waveforms, proxies, fonts, community cache, OTA cache), **Backup & Restore** (`.zip` with settings, presets, templates, projects + their media; restore reloads app), **Import & Export** (`.crea` project/template/preset import/export, caption tools).
-- **Captions / CC files** — editor Captions sheet now has **AI Auto Captions**, **Import captions (.srt/.vtt)** (creates editable caption layers with timing) and **Export captions (.srt)**.
-- **Audio tools** — fade in/out (already in engine, now alongside), **auto-ducking under voiceover** (~28% with smooth ramp, on/off per layer), **volume keyframes** (add at playhead, timeline chips, remove), applied in both preview and export mix.
-- **Export presets** — Reels 1080p, Shorts 1080p, YouTube 4K quick chips, estimated size, export-complete notification (browser Notification where allowed + in-app toast).
-- **New transitions + recap presets** — added **3D Flip** transition (with existing Zoom, Slide, Whip, Spin, Glitch, Flash); Motion Lab adds **Manhwa Recap**, **Hook Intro**, **Suspense** alongside Anime Impact / Beat Pulse / Retro VHS / Dreamy Glow / Glitch Cut / Cinematic.
-- **Text + Stickers pack** — Add → Sticker emoji sheet (50 emojis as text layers); Text style → Presets adds built-in **Anime Title, Neon Glow, Bold Outline, Recap Caption, Clean Quote, Comic Pop**.
-- **Official community templates** — Templates tab shows **Official** category; admins can publish a `.crea` template (cloud button in Templates). Users download/import official templates into Mine and open them; existing built-in & Mine templates unchanged.
-
-## Features (v2 core)
-
-- **Simple | Pro | Motion modes** — Simple hides advanced tools; Pro unlocks keyframes, blending, speed curves, Shape/Solid/Slot, border & shadow, In/Out, order, full effects; Motion adds **Motion Lab** combos and up to 16 effects per layer. Switching modes never deletes project data.
-- **English default + Hinglish switch** — choose on first launch or in **Settings → Editing → App language**; switching is instant with lossless restore.
-- **Full editor** — templates (20 built-in + own), media/overlay, text/captions + 10 animations, 17 fonts, 8 transitions, 13 synthesised SFX + own sounds, 6 caption styles, beat sync, adjust sliders, filters, 20 effects, keyframes/easing, blending, border/shadow, In/Out, crop/fit, speed curves, markers, safe zone, grid, `.crea` import/export, PNG frame export, MP4 export (WebCodecs H.264 + AAC + faststart muxer, 480p–4K).
-- **InShot Picks effects pack (27)** — Zoom, Slow Zoom, Jump Zoom, Zoom Out, Focus, Cam Shake, Shake, Tremble, Glitch, Glitch Pulse, Thrill, Roll, Strobe, Flash, Flicker, Flow, Flip, Multi, Node, Whirl, Left, Flutter, Bass, Leap, Fade, Film, Blur. All have adjustment controls; main-track clips auto-cover so transform effects never expose black edges.
-- **Free crop editor** — drag handles on the real source frame, Free / Original / 1:1 / 4:5 / 9:16 / 16:9, Fill / Fit / Stretch, Flip H/V, Rotate 90°.
-- **Pinch zoom + rotate** — two-finger pinch zooms, rotates and moves; stays exactly where you leave it, 3° deadzone avoids accidental tilt, snaps near 0°/90°/180°.
-- **AI tools (BYO Gemini key)** — Idea Finder + Auto Captions online with the user's own free key (new `AQ.…` auth keys and `AIza…` supported, automatic Flash model fallback); BG Remover (U²-Net), Upscaler (ESRGAN) and Beat Sync offline.
-- **LUT engine** — real `.cube` 3D LUT rendering used by preview, thumbnails and export.
-- **Community + admin** — official audio, colour filters, effect presets and LUTs synced from Supabase; users submit private items for review; admin approves/rejects/publishes/unpublishes. App ships only the publishable Supabase key — no service-role key, no admin email in client.
-- **Smooth Mode** — background-only proxies for short 4K/high-fps clips; no blocking overlay; auto skips 1080p and long clips.
-- **Icon** — cat with thug glasses preserved, orange ring replaced with cyan→blue gradient, navy gradient background, right-side flash lines removed.
-
----
-
-## Community backend
-
-- Supabase project + publishable key are configured in `source/src/community.js` (client-safe config only).
-- Database/storage setup SQL is kept private (contains server-side admin identity) and is **not** in this public repo.
-- Admin login email field is blank; admin identity lives server-side via `profiles.role = 'admin'`.
-- Admin can enter from **Settings → Community & Admin → Admin sign in**.
-
----
-
-## Next phase (confirmed scope — see `docs/REQUIREMENTS-NEXT.md`)
-
-**Website phase:**
-- Community official templates in Templates tab.
-- Text + Stickers/Shapes pack (presets, emoji/stickers, glow text, outline styles).
-- Audio tools (voiceover ducking, fade in/out, volume keyframes, official trending BGM packs).
-- InShot-style transitions (Zoom, Glitch, Whip, Spin, Flash, Slide, 3D) + recap effect presets (Anime Impact, Manhwa Recap, Hook Intro, Suspense).
-- In-app feedback/bug report; Discord bug channel video upload later once channels/webhook exist.
-- Export presets (Reels 1080p, Shorts 1080p, YouTube 4K, estimated size, export-complete notification).
-- About redesign: version, **Star on GitHub**, YouTube/Instagram/GitHub/Discord links, Check for Updates, OTA updates toggle/check/current bundle, Troubleshooting (detailed logging, export logs, clear logs).
-- Updates page: current version + Check for Updates → latest stable GitHub release (pre-releases ignored).
-- Cache Manager, Backup & Restore, Import & Export.
-- Editor caption/CC import-export (`.srt`/`.vtt`) + Alight Motion-style project/preset file import/export.
-
-**APK phase (Android 10+ / minSdk 29):**
-- Native WebView wrapper + bridge (file chooser, MediaStore save under Movies/MemiCut & Pictures/MemiCut, share sheet, mic, haptics, keepAwake).
-- Background export via Foreground Service + progress notification.
-- Share-to-edit from Gallery.
-- Scoped storage, permissions compatible with Android 10+.
-- Adaptive icon, splash, edge-to-edge, back handling, dark status bar.
-- GitHub Releases in-app updates + verified OTA JS/UI bundle updates.
-- Crash reporting + redacted error log export.
-- Optional push notifications; low-RAM light mode, hardware encoder checks, AAB split.
-
----
-
-## Notes
-
-- Main app is ~8.6 MB because it embeds fonts, TensorFlow.js, U²-Net and ESRGAN models for offline AI.
-- Videos/photos stay on the user's phone; only scripts/audio go to Google Gemini with the user's own key.
-- Community sync, submissions and admin actions need internet.
-- Only royalty-free/owned audio, LUTs, templates and presets should be published.
+## Known limits / next
+- Alight Motion XML import is **best-effort**: XML files don't contain their media, custom imported fonts or paid plugins; the import report lists anything skipped. Own `<memixml>` CC/project format is fully reliable.
+- Direct AI image generation/editing depends on your Gemini model/quota; Prompt Builder works offline.
+- Export speed on the web build depends on WebView hardware H.264 encoder support; untouched clips use passthrough. Native APK background export uses a foreground service. Test performance on your Android 10 phone before publishing.
+- Video beauty/retouch (Wink-style for video) was intentionally left out; photo retouch is included.
+- Community CC upload moderation uses GitHub/Discord sharing for now; existing community schema supports audio/effects/filters/LUTs/templates.

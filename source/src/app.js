@@ -8,10 +8,17 @@
    own free key in Settings → AI). Never put a shared key here for a
    public APK: anyone can read it out of the file.
    ===================================================================== */
+const EDITION = (typeof window !== 'undefined' && window.__MC_EDITION === 'lite') ? 'lite' : 'motion';
+const IS_LITE = EDITION === 'lite';
 const CONFIG = {
-  APP_NAME: 'MemiCut',
-  VERSION_NAME: '2.1.0',
-  VERSION_CODE: 3,
+  APP_NAME: IS_LITE ? 'MemiCut Lite' : 'Memi Motion',
+  APP_BRAND: IS_LITE ? 'MemiCut' : 'Memi',
+  APP_BRAND_2: IS_LITE ? 'Lite' : 'Motion',
+  APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
+  EDITION,
+  IS_LITE,
+  VERSION_NAME: '3.0.0',
+  VERSION_CODE: 4,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -58,6 +65,8 @@ const CONFIG = {
     maxEffectsPerLayer: 8,
   },
 };
+CONFIG.LIMITS.maxEffectsPerLayer = IS_LITE ? 8 : 16;
+CONFIG.LIMITS.maxLayers = IS_LITE ? 40 : 80;
 
 /* ---- 01_util.js ---- */
 /* =====================================================================
@@ -716,8 +725,8 @@ const Cat = (() => {
   const BOOL = (def) => ({ type: 'bool', def });
 
   const EFFECTS = {
-    fx_shake: { name: 'Shake', cat: 'move', kind: 'transform', icon: 'move', desc: 'Camera shake',
-      params: { intensity: P(0, 220, 45, 1, 'px'), frequency: P(1, 30, 13, 1, 'Hz'), rotation: P(0, 15, 3.5, 0.5, '°'), trigger: SEL(['always', 'beats'], 'always'), pulse: P(0.1, 1, 0.3, 0.05, 's'), cover: BOOL(true) } },
+    fx_shake: { name: 'Shake', cat: 'move', kind: 'transform', icon: 'move', desc: 'Natural camera shake (CapCut / Alight Motion feel)',
+      params: { power: SEL(['subtle', 'medium', 'strong'], 'medium'), intensity: P(0, 120, 14, 1, 'px'), frequency: P(1, 24, 8, 1, 'Hz'), rotation: P(0, 10, 0.8, 0.1, '°'), trigger: SEL(['always', 'beats'], 'always'), pulse: P(0.1, 1, 0.3, 0.05, 's'), cover: BOOL(true) } },
     fx_zoom_punch: { name: 'Zoom Punch', cat: 'move', kind: 'transform', icon: 'upscale', desc: 'Quick zoom bump',
       params: { amount: P(100, 180, 125, 1, '%'), duration: P(0.1, 0.6, 0.28, 0.05, 's'), trigger: SEL(['once', 'beats', 'every'], 'once'), every: P(0.25, 4, 1, 0.25, 's') } },
     fx_swing: { name: 'Swing', cat: 'move', kind: 'transform', icon: 'rotate', desc: 'Pendulum swing',
@@ -769,9 +778,9 @@ const Cat = (() => {
     fx_ins_focus: { name: 'Focus', cat: 'ins', kind: 'shader', icon: 'target', desc: 'Blur-to-focus pulse on an interval',
       params: { blur: P(1, 30, 14, 1, 'px'), strength: P(2, 25, 8, 1, '%'), interval: P(0.5, 5, 1.5, 0.1, 's'), cover: BOOL(true) } },
     fx_ins_cam_shake: { name: 'Cam Shake', cat: 'ins', kind: 'transform', icon: 'video', desc: 'Handheld camera sway, auto-covered so no black edges',
-      params: { intensity: P(0, 120, 36, 1, 'px'), speed: P(0.3, 8, 1.8, 0.1, 'Hz'), rotation: P(0, 10, 2.4, 0.2, '°'), cover: BOOL(true) } },
+      params: { power: SEL(['subtle', 'medium', 'strong'], 'medium'), intensity: P(0, 80, 16, 1, 'px'), speed: P(0.3, 8, 1.6, 0.1, 'Hz'), rotation: P(0, 8, 1.2, 0.2, '°'), cover: BOOL(true) } },
     fx_ins_tremble: { name: 'Tremble', cat: 'ins', kind: 'transform', icon: 'move', desc: 'Fine high-speed tremor',
-      params: { intensity: P(0, 40, 12, 0.5, 'px'), speed: P(4, 30, 16, 1, 'Hz'), rotation: P(0, 5, 1.2, 0.1, '°'), cover: BOOL(true) } },
+      params: { power: SEL(['subtle', 'medium', 'strong'], 'medium'), intensity: P(0, 30, 6, 0.5, 'px'), speed: P(4, 30, 14, 1, 'Hz'), rotation: P(0, 4, 0.5, 0.1, '°'), cover: BOOL(true) } },
     fx_ins_thrill: { name: 'Thrill', cat: 'ins', kind: 'shader', icon: 'zap', desc: 'Periodic glitch burst with a zoom kick',
       params: { strength: P(10, 100, 80, 1, '%'), interval: P(0.5, 5, 1.6, 0.1, 's'), duration: P(0.08, 0.7, 0.28, 0.02, 's'), block: P(2, 60, 18, 1, 'px'), cover: BOOL(true) } },
     fx_ins_glitch: { name: 'Glitch Pulse', cat: 'ins', kind: 'shader', icon: 'grid', desc: 'Glitch bursts on an interval',
@@ -977,6 +986,10 @@ const M = (() => {
       shadow: { on: false, color: '#000000', op: 0.6, blur: 14, dist: 10, angle: 135 },
       color: { bri: 0, con: 0, sat: 0, exp: 0, temp: 0, tint: 0, vib: 0, sharp: 0, filter: null, fi: 1 },
       tin: null, tout: null,
+      /* v3: layer animations, masks, background replacement & grouping */
+      anim: { in: null, out: null, loop: null, combo: null },
+      mask: { on: false, shape: 'rect', x: 0.5, y: 0.5, w: 0.7, h: 0.7, rot: 0, feather: 0.08, invert: false, round: 0.2, expand: 0, blur: 0, kf: {} },
+      changeBg: null, cutout: false, linkGroup: null, group: null, textBehind: false,
     };
   }
 
@@ -1325,6 +1338,9 @@ const M = (() => {
     });
     if (l.curve && (!Array.isArray(l.curve.pts) || l.curve.pts.length < 2)) l.curve = null;
     for (const k in l.kf) if (!Array.isArray(l.kf[k])) delete l.kf[k];
+    if (!l.mask || typeof l.mask !== 'object') l.mask = { on: false, shape: 'rect', x: 0.5, y: 0.5, w: 0.7, h: 0.7, rot: 0, feather: 0.08, invert: false, round: 0.2, expand: 0, blur: 0, kf: {} };
+    if (!l.mask.kf || typeof l.mask.kf !== 'object') l.mask.kf = {};
+    if (!l.anim || typeof l.anim !== 'object') l.anim = { in: null, out: null, loop: null, combo: null };
     return l;
   }
   function normalize(raw) {
@@ -1337,6 +1353,7 @@ const M = (() => {
     p.layers = (Array.isArray(p.layers) ? p.layers : []).map(l => normalizeLayer(p, l)).filter(Boolean);
     p.markers = Array.isArray(p.markers) ? p.markers.filter(m => m && isFinite(m.t)) : [];
     p.mode = ['simple','pro','motion'].includes(p.mode) ? p.mode : 'simple';
+    if (IS_LITE && p.mode === 'motion') p.mode = 'pro';
     if (!U.isHex(p.bgColor)) p.bgColor = '#000000';
     layoutMain(p);
     return p;
@@ -2398,15 +2415,22 @@ const Codec = (() => {
     return ['avc1.6400' + level, 'avc1.4D00' + level, 'avc1.42E0' + level, 'avc1.640034', 'avc1.42001f'];
   }
   const cfgCache = new Map();
-  async function videoConfig(w, h, fps, bitrate) {
+  async function videoConfig(w, h, fps, bitrate, fast) {
     if (!has.venc) return null;
-    const key = [w, h, fps, bitrate].join('x');
+    const key = [w, h, fps, bitrate, fast ? 'fast' : 'hq'].join('x');
     if (cfgCache.has(key)) return cfgCache.get(key);
-    let found = null;
-    for (const codec of avcCandidates(w, h, fps)) {
-      for (const hw of ['prefer-hardware', 'no-preference']) {
-        const cfg = { codec, width: w, height: h, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: hw, latencyMode: 'quality', bitrateMode: 'variable' };
-        try { const r = await VideoEncoder.isConfigSupported(cfg); if (r && r.supported) { found = r.config || cfg; break; } } catch (e) { }
+    let found = null, fallback = null;
+    // Pass 1: real hardware encoder only (CapCut-style speed). Pass 2: any encoder as fallback.
+    for (const pass of ['hw', 'any']) {
+      for (const codec of avcCandidates(w, h, fps)) {
+        for (const hw of pass === 'hw' ? ['prefer-hardware'] : ['no-preference', 'prefer-software']) {
+          const cfg = { codec, width: w, height: h, bitrate, framerate: fps, avc: { format: 'avc' }, hardwareAcceleration: hw, latencyMode: fast ? 'realtime' : 'quality', bitrateMode: fast ? 'constant' : 'variable' };
+          try {
+            const r = await VideoEncoder.isConfigSupported(cfg);
+            if (r && r.supported) { const c = Object.assign({}, cfg, r.config || {}); c._hw = hw === 'prefer-hardware'; found = c; break; }
+          } catch (e) { }
+        }
+        if (found) break;
       }
       if (found) break;
     }
@@ -2812,7 +2836,94 @@ void main(){ vec4 c = texture(u_t, v_uv); vec3 rgb = unpre(c); float l = dot(rgb
   float k = smoothstep(u_thr, min(1.0, u_thr + 0.25), l); o = vec4(rgb * u_tint * k * c.a, k * c.a); }`,
     addglow: HEAD + `uniform sampler2D u_g; uniform float u_k;
 void main(){ vec4 b = texture(u_t, v_uv), g = texture(u_g, v_uv) * u_k; o = vec4(min(b.rgb + g.rgb, vec3(1.0)), clamp(b.a + max(g.r, max(g.g, g.b)), 0.0, 1.0)); o.rgb = min(o.rgb, vec3(o.a)); }`,
-    rgb: HEAD + `uniform vec2 u_off;
+    /* ---- v3: general mask, wipe, grade, gradient, spectral, edge, long shadow, warp, mix ---- */
+  mixtex: HEAD + `uniform sampler2D u_g; uniform float u_k;
+void main(){ vec4 a = texture(u_t, v_uv), b = texture(u_g, v_uv); o = mix(a, b, clamp(u_k, 0.0, 1.0)); }`,
+  glowsoft: HEAD + `uniform sampler2D u_g; uniform float u_k, u_alpha; uniform vec3 u_tint;
+void main(){ vec4 b = texture(u_t, v_uv); vec4 g = texture(u_g, v_uv); vec3 gg = unpre(g);
+  float l = dot(clamp(gg, 0.0, 1.0), vec3(0.2126, 0.7152, 0.0722));
+  vec3 add = u_tint * (0.25 + l) * g.a * u_k;
+  vec3 rgb = clamp(unpre(b) + add, 0.0, 1.0);
+  o = vec4(rgb * b.a, b.a); }`,
+  wipe: HEAD + `uniform float u_prog, u_soft, u_ang;
+void main(){ vec4 c = texture(u_t, v_uv); float ca = cos(u_ang), sa = sin(u_ang);
+  float x = clamp((v_uv.x - 0.5) * ca + (v_uv.y - 0.5) * sa + 0.5, 0.0, 1.0);
+  float m = 1.0 - smoothstep(u_prog - u_soft, u_prog + u_soft, x);
+  o = c * m; }`,
+  mask2: HEAD + `uniform vec2 u_c, u_hs; uniform float u_mrot, u_feather, u_round, u_expand; uniform int u_shape, u_inv;
+float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+float sdTri(vec2 p, vec2 p0, vec2 p1, vec2 p2){ vec2 e0=p1-p0,e1=p2-p1,e2=p0-p2,v0=p-p0,v1=p-p1,v2=p-p2;
+  vec2 pq0=v0-e0*clamp(dot(v0,e0)/dot(e0,e0),0.0,1.0), pq1=v1-e1*clamp(dot(v1,e1)/dot(e1,e1),0.0,1.0), pq2=v2-e2*clamp(dot(v2,e2)/dot(e2,e2),0.0,1.0);
+  float s=sign(e0.x*e2.y-e0.y*e2.x); vec2 d=min(min(vec2(dot(pq0,pq0),s*(v0.x*e0.y-v0.y*e0.x)),vec2(dot(pq1,pq1),s*(v1.x*e1.y-v1.y*e1.x))),vec2(dot(pq2,pq2),s*(v2.x*e2.y-v2.y*e2.x)));
+  return -sqrt(d.x)*sign(d.y); }
+float sdHeart(vec2 p){ p.x=abs(p.x); p.y = -p.y + 0.55; if(p.y+p.x>1.0) return length(p-vec2(0.25,0.75))-0.35355; vec2 q=vec2(p.x,-p.y); q=q-(0.5*max(q.x+q.y,0.0)); return length(q)*sign(q.x-q.y)*0.55; }
+void main(){ vec4 s = texture(u_t, v_uv); if (!(u_inv == 0 || u_inv == 1)) { o = s; return; }
+  vec2 p = (v_uv - u_c) / max(u_hs, vec2(0.0001));
+  float ca=cos(-u_mrot), sa=sin(-u_mrot); p = vec2(p.x*ca - p.y*sa, p.x*sa + p.y*ca);
+  float d;
+  if (u_shape == 0) d = -p.x;
+  else if (u_shape == 1) d = abs(p.x) - 1.0;
+  else if (u_shape == 2) d = sdBox(p, vec2(1.0), min(0.999, max(0.0, u_round)));
+  else if (u_shape == 3) d = length(p) - 1.0;
+  else if (u_shape == 4) d = sdTri(p, vec2(0.0,1.0), vec2(-1.0,-0.8), vec2(1.0,-0.8)) * 0.65;
+  else if (u_shape == 5) { float a = atan(p.y, p.x); float r = length(p); d = r - (0.68 + 0.32 * cos(5.0 * a + 1.5708)); }
+  else if (u_shape == 6) d = sdHeart(p);
+  else d = 0.16 - abs(p.x);
+  d -= u_expand; float fe = max(0.0005, u_feather);
+  float m = 1.0 - smoothstep(-fe, fe, d);
+  if (u_inv == 1) m = 1.0 - m;
+  o = s * m; }`,
+  amgrade: HEAD + `uniform vec3 u_lift, u_gain, u_sh, u_hi; uniform float u_exp, u_con, u_sat, u_vib, u_temp, u_tint, u_fade, u_gamma, u_bw;
+void main(){ vec4 s = texture(u_t, v_uv); if (s.a <= 0.0) { o = vec4(0.0); return; } vec3 c = unpre(s);
+  c *= exp2(u_exp) * u_gain + u_lift;
+  c = pow(max(c, 0.0001), vec3(1.0 / max(0.2, u_gamma)));
+  c = (c - 0.5) * (1.0 + u_con) + 0.5;
+  float l = dot(clamp(c,0.0,1.0), vec3(0.2126,0.7152,0.0722));
+  c = mix(vec3(l), c, 1.0 + u_sat);
+  c = mix(vec3(l), c, 1.0 + u_vib * (1.0 - (max(c.r,max(c.g,c.b)) - min(c.r,min(c.g,c.b)))));
+  c += u_sh * (1.0 - smoothstep(0.0, 0.55, l)) + u_hi * smoothstep(0.45, 1.0, l);
+  c.r += u_temp * 0.12; c.b -= u_temp * 0.12; c.g += u_tint * 0.10;
+  float l2 = dot(clamp(c,0.0,1.0), vec3(0.2126,0.7152,0.0722)); c = mix(c, vec3(l2), clamp(u_bw, 0.0, 1.0));
+  c = c * (1.0 - u_fade) + u_fade * 0.45;
+  o = vec4(clamp(c, 0.0, 1.0) * s.a, s.a); }`,
+  gradient: HEAD + `uniform vec3 u_c1, u_c2; uniform float u_ang, u_scale, u_alpha; uniform int u_mode;
+void main(){ vec4 s = texture(u_t, v_uv); vec3 c = unpre(s); vec2 p = v_uv - 0.5; float ca = cos(u_ang), sa = sin(u_ang);
+  float t = clamp((p.x * ca + p.y * sa) / max(0.05, u_scale) + 0.5, 0.0, 1.0);
+  vec3 g = mix(u_c1, u_c2, t);
+  if (u_mode == 1) c = 1.0 - (1.0 - c) * (1.0 - g * u_alpha);
+  else if (u_mode == 2) c = mix(c, c * g * 2.0, u_alpha);
+  else c = mix(c, g, u_alpha * 0.55);
+  o = vec4(clamp(c, 0.0, 1.0) * s.a, s.a); }`,
+  spectralmap: HEAD + `uniform vec3 u_c1, u_c2; uniform float u_thr, u_amt; uniform int u_mode;
+void main(){ vec4 s = texture(u_t, v_uv); if (s.a <= 0.0) { o = vec4(0.0); return; } vec3 c = unpre(s);
+  float l = dot(clamp(c,0.0,1.0), vec3(0.2126,0.7152,0.0722));
+  if (u_mode == 1) { float k = smoothstep(u_thr, min(1.0, u_thr + 0.22), l); c = mix(c, c * u_c1 * k, u_amt); }
+  else { vec3 m = mix(u_c1, u_c2, smoothstep(0.0, 1.0, l)); c = mix(c, m, u_amt); }
+  o = vec4(clamp(c, 0.0, 1.0) * s.a, s.a); }`,
+  edgeglow: HEAD + `uniform vec3 u_col; uniform float u_amt, u_width;
+vec3 px(vec2 o){ return unpre(texture(u_t, v_uv + o)); }
+void main(){ vec4 s = texture(u_t, v_uv); vec3 c = unpre(s); vec2 d = vec2(1.0 + u_width, 0.0) / u_size;
+  float gx = dot(px(vec2(d.x,0.0)) - px(vec2(-d.x,0.0)), vec3(0.33));
+  float gy = dot(px(vec2(0.0,d.y)) - px(vec2(0.0,-d.y)), vec3(0.33));
+  float e = clamp(length(vec2(gx, gy)) * (1.2 + u_width), 0.0, 1.0) * u_amt;
+  c = c + u_col * e; o = vec4(clamp(c, 0.0, 1.0) * s.a, s.a); }`,
+  longshadow: HEAD + `uniform vec2 u_dir; uniform vec3 u_col; uniform float u_amt, u_len;
+void main(){ vec4 s = texture(u_t, v_uv); vec3 c = unpre(s); vec4 acc = vec4(0.0);
+  for (int i = 1; i <= 8; i++) { vec4 t = texture(u_t, v_uv - u_dir * u_len * float(i) / 8.0 / u_size); acc += t * (1.0 - float(i) / 9.0); }
+  vec3 sh = u_col * (acc.a * 0.18);
+  c = mix(c, c * (1.0 - u_amt) + sh * u_amt, 0.75); o = vec4(clamp(c, 0.0, 1.0) * s.a, s.a); }`,
+  warp: HEAD + `uniform int u_mode; uniform vec2 u_center, u_dir; uniform float u_amt, u_freq, u_speed, u_scale;
+void main(){ vec2 uv = v_uv; vec2 p = uv - u_center; float t = u_time * u_speed; float n = 0.0;
+  if (u_mode == 0) { vec2 q = uv * max(0.2, u_scale); q = abs(mod(q, 2.0) - 1.0); uv = q; }
+  else if (u_mode == 1) { uv.x += sin(uv.y * u_freq + t * 6.28) * u_amt * 0.01; uv.y += cos(uv.x * u_freq * 0.7 + t * 5.1) * u_amt * 0.004; }
+  else if (u_mode == 2 || u_mode == 3) { float r = length(p) / max(0.05, u_scale); float k = u_mode == 2 ? -1.0 : 1.0; float f = k * u_amt * 0.02 / (0.25 + r * r); uv = u_center + p * (1.0 + f); }
+  else if (u_mode == 4) { float r = length(p); float a = atan(p.y, p.x); float w = sin(r * u_freq * 2.0 - t * 7.0) * u_amt * 0.012; uv = u_center + vec2(cos(a), sin(a)) * (r + w); }
+  else if (u_mode == 5) { n = sin(uv.y * u_freq + t * 3.1) * sin(uv.x * u_freq * 1.3 - t * 2.3); uv += vec2(sin(n * 4.0 + t), cos(n * 3.0)) * u_amt * 0.006; }
+  else if (u_mode == 6) { float a = atan(p.y, p.x); float r = length(p); n = fract(sin(a * 17.0 + floor(r * u_freq * 5.0)) * 43758.5); uv += normalize(p + 0.0001) * (n - 0.5) * u_amt * 0.04; }
+  else if (u_mode == 7) { uv = u_center + p * (1.0 - u_amt * 0.003); uv += u_dir * sin(uv.y * u_freq + t * 6.0) * 0.003; }
+  else if (u_mode == 8) { uv.x += (uv.x - 0.5) * u_amt * 0.012 * sin(uv.y * u_freq + t * 4.0); }
+  o = texture(u_t, clamp(uv, vec2(0.001), vec2(0.999))); }`,
+  rgb: HEAD + `uniform vec2 u_off;
 void main(){ vec2 d = u_off / u_size; vec4 r = texture(u_t, v_uv + d), g = texture(u_t, v_uv), b = texture(u_t, v_uv - d);
   float a = max(g.a, max(r.a, b.a)); o = vec4(r.r, g.g, b.b, a); }`,
     glitch: HEAD + `uniform float u_block, u_int, u_speed;
@@ -3086,9 +3197,10 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
 
     /** transform + opacity deltas from Move/Opacity effects and transitions */
     function fxState(p, l, tl, beats) {
-      const s = { dx: 0, dy: 0, drot: 0, ds: 1, op: 1, flash: null, glitch: 0, mblur: null, blur: 0, flipX: 1, sxF: 1, pack: 1 };
+      const s = { dx: 0, dy: 0, drot: 0, ds: 1, op: 1, flash: null, glitch: 0, mblur: null, blur: 0, flipX: 1, flipY: 1, sxF: 1, pack: 1 };
       const T0 = l.start + tl;
       const TAU = Math.PI * 2;
+      const powerK = (f) => ({ subtle: 0.42, medium: 0.75, strong: 1.08 }[f.p.power || 'medium'] || 0.75);
       const easeOut = (x) => U.ease('out', x), easeIO = (x) => U.ease('inout', x);
       const pulse = (trigger, every, dur) => {
         let ts;
@@ -3120,9 +3232,17 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
         const coverOn = () => P('cover') !== false;
         switch (f.id) {
           case 'fx_shake': {
-            const trig = P('trigger'); const base = Math.max(1, P('intensity'));
-            const amp = P('intensity') * 2.05 * pk * (trig === 'beats' ? pulse('beats', 0, P('pulse')) : 1);
-            if (amp > 0) { const fr = P('frequency'); s.dx += amp * U.noise1(tl * fr, 1); s.dy += amp * 0.9 * U.noise1(tl * fr, 2); s.drot += P('rotation') * 1.6 * (amp / (base * 2.05 * pk)) * U.noise1(tl * fr, 3); if (amp > 0.2 && coverOn()) coverReq = true; }
+            const trig = P('trigger'), pkK = pk * powerK(f);
+            const pulseK = trig === 'beats' ? pulse('beats', 0, P('pulse')) : 1;
+            const amp = P('intensity') * 1.05 * pkK * pulseK;
+            if (amp > 0.01) {
+              const fr = P('frequency');
+              s.dx += amp * U.noise1(tl * fr, 1); s.dy += amp * 0.82 * U.noise1(tl * fr, 2);
+              s.drot += P('rotation') * 0.8 * pkK * U.noise1(tl * fr * 0.85, 3);
+              // tiny breathing zoom keeps the frame natural like CapCut shake
+              s.ds *= 1 + 0.012 * pkK * U.noise1(tl * fr * 0.5, 4);
+              if (amp > 0.05 && coverOn()) coverReq = true;
+            }
             break;
           }
           case 'fx_zoom_punch': s.ds *= 1 + (P('amount') / 100 - 1) * 1.45 * pulse(P('trigger'), P('every'), P('duration')); break;
@@ -3173,13 +3293,13 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
             break;
           }
           case 'fx_ins_cam_shake': {
-            const fr = P('speed'), amp = P('intensity') * 2.35 * pk;
-            if (amp > 0.05) { s.dx += amp * 0.72 * U.noise1(tl * fr, 31); s.dy += amp * 0.5 * U.noise1(tl * fr, 32); s.drot += P('rotation') * 1.7 * U.noise1(tl * fr * 0.8, 33); if (coverOn()) coverReq = true; }
+            const fr = P('speed'), amp = P('intensity') * 1.05 * pk * powerK(f);
+            if (amp > 0.05) { s.dx += amp * 0.72 * U.noise1(tl * fr, 31); s.dy += amp * 0.5 * U.noise1(tl * fr, 32); s.drot += P('rotation') * 0.8 * powerK(f) * U.noise1(tl * fr * 0.8, 33); if (coverOn()) coverReq = true; }
             break;
           }
           case 'fx_ins_tremble': {
-            const fr = P('speed'), amp = P('intensity') * 2.1 * pk;
-            if (amp > 0.05) { s.dx += amp * U.noise1(tl * fr, 41); s.dy += amp * U.noise1(tl * fr, 42); s.drot += P('rotation') * 1.5 * U.noise1(tl * fr, 43); if (coverOn()) coverReq = true; }
+            const fr = P('speed'), amp = P('intensity') * 1.0 * pk * powerK(f);
+            if (amp > 0.05) { s.dx += amp * U.noise1(tl * fr, 41); s.dy += amp * U.noise1(tl * fr, 42); s.drot += P('rotation') * 0.7 * powerK(f) * U.noise1(tl * fr, 43); if (coverOn()) coverReq = true; }
             break;
           }
           case 'fx_ins_thrill': {
@@ -3273,8 +3393,69 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
             if (ph < dur) { const k = Math.sin((ph / dur) * Math.PI); s.ds *= 1 + Math.min(0.8, (P('strength') / 100) * 1.3) * k; s.dy -= 34 * pk * k; if (coverOn() && k > 0.02) coverReq = true; }
             break;
           }
+          /* ---------- Alight Motion-style motion effects (v3) ---------- */
+          case 'am_fade': { const fi = Math.max(0, P('inTime')), fo = Math.max(0, P('outTime')); if (fi > 0) s.op *= U.clamp(tl / fi, 0, 1); if (fo > 0) s.op *= U.clamp((l.dur - tl) / fo, 0, 1); break; }
+          case 'am_flicker2': { const k = P('mag') / 100, n = 0.5 + 0.5 * U.noise1(tl * P('freq'), 17); s.op *= 1 - k * (n > 0.5 ? 1 : n * 0.5); break; }
+          case 'am_blink2': { const f = Math.max(0.2, P('freq') || 2); s.op *= 0.25 + 0.75 * Math.pow(0.5 + 0.5 * Math.sin(TAU * tl * f), 2); break; }
+          case 'am_oscillate3': { const w = TAU * P('speed') * tl, dd = P('amp') * pk; s.dx += dd * Math.sin(w); s.dy += dd * 0.45 * Math.cos(w * 0.7); if (coverOn()) coverReq = true; break; }
+          case 'am_magnifybg': { const k = P('zoom') / 100; s.ds *= 1 + k * 0.01 * (0.5 + 0.5 * Math.sin(TAU * tl * Math.max(0.1, P('speed') || 0.4))); if (coverOn()) coverReq = true; break; }
+          case 'am_stretchsegment': { const k = P('amount') / 100 * 0.12; s.syV = (s.syV || 1) * (1 + k * Math.sin(TAU * tl * Math.max(0.2, P('speed') || 0.6))); break; }
+          case 'am_rgbsep': { const k = (0.25 + 0.75 * Math.abs(U.noise1(tl * 9, 5))) * P('offset') * pk; s.rgbSep = Math.max(s.rgbSep || 0, k); break; }
+          case 'am_wipe2': break; // shader pass
         }
       }
+      /* ---------- v3 layer animations: In / Out / Loop / Combo ---------- */
+      (function layerAnims() {
+        const A = l.anim || {};
+        const W = p.width, Hh = p.height;
+        const inv = (a, vis) => {
+          const id = a && a.id; if (!id) return; const u = U.clamp(vis, 0, 1), eo = U.ease('out', u), eio = U.ease('inout', u);
+          const idn = id.replace(/^an_/, '');
+          switch (idn) {
+            case 'zoom_in': s.ds *= U.lerp(0.72, 1, eo); s.op *= u; break;
+            case 'zoom_out': s.ds *= U.lerp(1.32, 1, eo); s.op *= u; break;
+            case 'slide_l': s.dx -= (1 - eo) * W * 0.42; s.op *= Math.min(1, u * 1.6); break;
+            case 'slide_r': s.dx += (1 - eo) * W * 0.42; s.op *= Math.min(1, u * 1.6); break;
+            case 'slide_u': s.dy -= (1 - eo) * Hh * 0.32; s.op *= Math.min(1, u * 1.6); break;
+            case 'slide_d': s.dy += (1 - eo) * Hh * 0.32; s.op *= Math.min(1, u * 1.6); break;
+            case 'pop': { const b = u <= 0 ? 0 : 1 + (U.ease('back', u) - 1); s.ds *= U.lerp(0.2, 1, b); s.op *= Math.min(1, u * 2.4); break; }
+            case 'bounce': s.dy -= (1 - U.ease('bounce', u)) * Hh * 0.28; s.op *= Math.min(1, u * 3); break;
+            case 'rotate': s.drot += (1 - eo) * -110; s.ds *= U.lerp(0.62, 1, eo); s.op *= u; break;
+            case 'shake': { const k = (1 - u) * (1 - u); s.dx += U.noise1(u * 22, 61) * 28 * pk * k; s.dy += U.noise1(u * 22, 62) * 22 * pk * k; s.drot += U.noise1(u * 18, 63) * 2.5 * k; s.op *= Math.min(1, u * 3); break; }
+            case 'wobble': { const k = (1 - u) * (1 - u); s.drot += Math.sin(u * 26) * 9 * k; s.ds *= 1 + 0.06 * Math.sin(u * 20) * k; s.op *= Math.min(1, u * 3); break; }
+            case 'fade': s.op *= u; break;
+            case 'blur': s.blur = Math.max(s.blur, (1 - u) * 20 * pk); s.ds *= U.lerp(0.9, 1, eo); s.op *= u; break;
+            case 'flip_x': s.sxF *= Math.max(0.02, Math.sin(u * Math.PI / 2)); s.op *= Math.min(1, u * 2.5); break;
+            case 'flip_y': s.flipY *= Math.max(0.02, Math.sin(u * Math.PI / 2)); s.op *= Math.min(1, u * 2.5); break;
+            case 'pulse': s.ds *= 1 + Math.sin(u * Math.PI) * 0.14; s.op *= Math.min(1, u * 3); break;
+            case 'elastic': s.ds *= 1 + Math.sin(u * Math.PI * 3.5) * (1 - u) * 0.3; s.op *= Math.min(1, u * 3); break;
+            case 'spring': s.dy += (1 - eo) * Hh * 0.16 + Math.sin(u * 18) * (1 - u) * 18 * pk; s.ds *= U.lerp(0.86, 1, eo); s.op *= Math.min(1, u * 2.2); break;
+            case 'drop': s.dy -= (1 - U.ease('bounce', u)) * Hh * 0.34; s.op *= Math.min(1, u * 4); break;
+            case 'swing': s.drot += Math.sin((1 - u) * Math.PI * 3) * (1 - u) * 24; s.op *= Math.min(1, u * 2); break;
+            case 'glitch': { const k = (1 - u); s.glitch = Math.max(s.glitch, k * 0.9); s.dx += U.noise1(u * 30, 71) * 22 * pk * k; s.ds *= 1 + 0.04 * k; s.op *= Math.min(1, u * 2.5); break; }
+            case 'scale_up': s.ds *= U.lerp(0.9, 1, eio); s.op *= u; break;
+          }
+        };
+        if (A.in && A.in.id) { const d = Math.max(0.05, A.in.dur || 0.5); if (tl < d) inv(A.in, tl / d); }
+        if (A.out && A.out.id) { const d = Math.max(0.05, A.out.dur || 0.5); const rem = l.dur - tl; if (rem < d) inv(A.out, rem / d); }
+        if (A.loop && A.loop.id) {
+          const idn = A.loop.id.replace(/^an_loop_/, '');
+          if (idn === 'pulse') { s.ds *= 1 + 0.035 * Math.sin(TAU * tl * 1.6); }
+          else if (idn === 'float') { s.dy += U.noise1(tl * 1.3, 81) * 8 * pk; s.dx += U.noise1(tl * 1.1, 82) * 5 * pk; }
+          else if (idn === 'heartbeat') { const ph = (tl * 1.25) % 1; const a = ph < 0.12 ? Math.sin(Math.PI * ph / 0.12) : (ph > 0.2 && ph < 0.32 ? Math.sin(Math.PI * (ph - 0.2) / 0.12) : 0); s.ds *= 1 + 0.065 * a; }
+          else if (idn === 'wobble') { s.drot += Math.sin(TAU * tl * 1.1) * 2.2; }
+          else if (idn === 'breathe') { s.ds *= 1 + 0.03 * Math.sin(TAU * tl * 0.7); }
+          else if (idn === 'spin') { s.drot += tl * 40; }
+          else if (idn === 'floaty') { s.drot += Math.sin(TAU * tl * 0.8) * 1.2; s.ds *= 1 + 0.015 * Math.sin(TAU * tl * 0.8 + 1); }
+        }
+        if (A.combo && A.combo.id) {
+          const u = U.clamp(tl / Math.max(0.01, l.dur), 0, 1), idn = A.combo.id;
+          if (idn === 'cm_cinematic') { s.ds *= 1 + 0.07 * U.ease('inout', u); s.op *= Math.min(1, tl / 0.45) * Math.min(1, (l.dur - tl) / 0.45); coverReq = true; }
+          else if (idn === 'cm_smooth') { const d = 0.45; const i = Math.min(1, tl / d), o2 = Math.min(1, (l.dur - tl) / d); s.op *= U.ease('out', i) * U.ease('out', o2); s.ds *= U.lerp(0.94, 1, U.ease('out', i)) * U.lerp(1.04, 1, U.ease('out', o2)); coverReq = true; }
+          else if (idn === 'cm_punch') { const k = Math.sin(Math.min(1, tl / 0.35) * Math.PI); s.ds *= 1 + 0.12 * k; s.op *= Math.min(1, tl / 0.12 + 0.2); }
+          else if (idn === 'cm_slide_pop') { const i = Math.min(1, tl / 0.4); s.dy += (1 - U.ease('back', i)) * 90 * pk; s.op *= Math.min(1, i * 2); }
+        }
+      })();
       // Auto-cover calculation: zoom around the canvas centre just enough to hide edges.
       if (coverReq && coverBase > 0) {
         const rad = Math.abs(s.drot * Math.PI / 180), cs = Math.cos(rad), sn = Math.sin(rad);
@@ -3376,10 +3557,74 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
           case 'fx_vignette': step('vignette', { u_amt: P('amount') / 100, u_soft: P('softness') / 100 }); break;
           case 'fx_chroma_key': step('chroma', { u_key: U.hexTo01(f.p.color || '#00FF00'), u_tol: P('tolerance') / 100, u_soft: P('softness') / 100, u_spill: P('spill') / 100 }); break;
           case 'fx_shape_mask': step('mask', { u_shape: { ellipse: 0, rect: 1, rrect: 2 }[f.p.shape] || 0, u_c: [P('x') / 100, P('y') / 100], u_hs: [P('w') / 200, P('h') / 200], u_fe: Math.max(0.001, P('feather') / 100), u_inv: f.p.invert ? 1 : 0 }); break;
+
+          /* ---------- v3 Alight Motion-style effects ---------- */
+          case 'am_lift': step('amgrade', { u_lift: [P('fill') * 0.01, P('fill') * 0.01, P('fill') * 0.01], u_gain: [1, 1, 1], u_exp: 0, u_con: 0, u_sat: 0, u_vib: 0, u_temp: 0, u_tint: 0, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [0, 0, 0], u_hi: [0, 0, 0] }); break;
+          case 'am_exposure': step('amgrade', { u_lift: [0, 0, 0], u_gain: [1, 1, 1], u_exp: P('exposure') / 100 + P('offset') / 100, u_con: 0, u_sat: 0, u_vib: 0, u_temp: 0, u_tint: 0, u_fade: 0, u_gamma: Math.max(0.2, P('gamma')), u_bw: 0, u_sh: [0, 0, 0], u_hi: [0, 0, 0] }); break;
+          case 'am_brightcont2': step('amgrade', { u_lift: [0, 0, 0], u_gain: [1, 1, 1], u_exp: P('brightness') / 100, u_con: P('contrast') / 100 * 1.6, u_sat: 0, u_vib: 0, u_temp: 0, u_tint: 0, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [0, 0, 0], u_hi: [0, 0, 0] }); break;
+          case 'am_satvib': step('amgrade', { u_lift: [0, 0, 0], u_gain: [1, 1, 1], u_exp: 0, u_con: 0, u_sat: P('sat') / 100, u_vib: P('vib') / 100, u_temp: 0, u_tint: 0, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [0, 0, 0], u_hi: [0, 0, 0] }); break;
+          case 'am_channelmap': { const h = P('hue') / 180; step('amgrade', { u_lift: [0, 0, 0], u_gain: [1 + Math.max(0, h) * 0.2, 1, 1 + Math.max(0, -h) * 0.2], u_exp: 0, u_con: P('contrast') / 100 * 0.5, u_sat: P('sat') / 100, u_vib: 0, u_temp: h * 0.8, u_tint: 0, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [0, 0, 0], u_hi: [0, 0, 0] }); break; }
+          case 'am_highlightshadow': { const h = P('highlights') / 100, sh2 = P('shadows') / 100; step('amgrade', { u_lift: [0, 0, 0], u_gain: [1, 1, 1], u_exp: 0, u_con: 0, u_sat: 0, u_vib: 0, u_temp: P('tone') / 100 * 0.4, u_tint: 0, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [sh2 * 0.25, sh2 * 0.25, sh2 * 0.25], u_hi: [h * 0.22, h * 0.22, h * 0.22] }); break; }
+          case 'am_colortemperature': step('amgrade', { u_lift: [0, 0, 0], u_gain: [1, 1, 1], u_exp: 0, u_con: 0, u_sat: 0, u_vib: 0, u_temp: P('temp') / 100, u_tint: P('tint') / 100, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [0, 0, 0], u_hi: [0, 0, 0] }); break;
+          case 'am_threshold': step('spectralmap', { u_c1: U.hexTo01(f.p.color || '#FFFFFF'), u_c2: [1, 1, 1], u_thr: P('threshold') / 100, u_amt: P('amount') / 100, u_mode: 1 }); break;
+          case 'am_spectralmap': step('spectralmap', { u_c1: U.hexTo01(f.p.color1 || '#1E3A8A'), u_c2: U.hexTo01(f.p.color2 || '#FDE68A'), u_thr: 0.5, u_amt: P('amount') / 100, u_mode: 0 }); break;
+          case 'am_gradientoverlay2': step('gradient', { u_c1: U.hexTo01(f.p.color1 || '#FFFFFF'), u_c2: U.hexTo01(f.p.color2 || '#000000'), u_ang: P('angle') * Math.PI / 180, u_scale: Math.max(0.1, P('scale')), u_alpha: P('alpha') / 100, u_mode: { overlay: 0, screen: 1, multiply: 2 }[f.p.mode] || 0 }); break;
+          case 'am_edgeglow': step('edgeglow', { u_col: U.hexTo01(f.p.color || '#FFFFFF'), u_amt: P('amount') / 100, u_width: Math.max(0, P('width') * 0.05 * k) }); break;
+          case 'am_longshadow2': { const a = P('angle') * Math.PI / 180; step('longshadow', { u_dir: [Math.cos(a), Math.sin(a)], u_col: U.hexTo01(f.p.color || '#000000'), u_amt: P('amount') / 100, u_len: Math.max(1, P('length') * k) }); break; }
+          case 'am_softglow': {
+            const b = blurTex(cur, Math.max(1, P('radius') * k * 0.6));
+            step('glowsoft', { u_k: Math.max(0, P('strength')), u_tint: U.hexTo01(f.p.tint || '#FFFFFF'), u_alpha: 1 }, { name: 'u_g', tex: b }); release(b); break;
+          }
+          case 'am_glow': {
+            const g1 = target(cur.w, cur.h); pass('thresh', cur, g1, { u_thr: P('hardness') / 100, u_tint: U.hexTo01(f.p.color || '#FFFFFF') });
+            const g2 = blurTex(g1, Math.max(1, P('radius') * k * 0.4)); release(g1);
+            step('glowsoft', { u_k: P('alpha') * 2.2, u_tint: U.hexTo01(f.p.color || '#FFFFFF') }, { name: 'u_g', tex: g2 }); release(g2); break;
+          }
+          case 'am_gaussianblur': { const r = Math.abs(P('strength')) * k * 0.45; if (r >= 0.4) { const b = blurTex(cur, r); if (owned.includes(cur)) release(cur); owned.push(b); cur = b; } break; }
+          case 'am_innerblur': { const r = Math.max(1, Math.abs(P('strength')) * k * 0.35); const b = blurTex(cur, r); step('mixtex', { u_k: 0.58 }, { name: 'u_g', tex: b }); release(b); break; }
+          case 'am_dblur': { const r = Math.max(1, Math.abs(P('radius')) * k * 0.5); const b = blurTex(cur, r); const b2 = blurTex(b, r * 0.6); release(b); step('mixtex', { u_k: 0.85 }, { name: 'u_g', tex: b2 }); release(b2); break; }
+          case 'am_zoomblur3': step('zblur', { u_c: [P('cx') / 100, P('cy') / 100], u_s: U.clamp(P('strength') / 100, 0, 1) }); break;
+          case 'am_motionblur3': case 'am_motionblur': case 'am_motionblur2': case 'am_motionblur4': { const a = P('angle') * Math.PI / 180, len = Math.max(0, P('length')) * k; if (len > 0.5) step('mblur', { u_vec: [Math.cos(a) * len, Math.sin(a) * len] }); break; }
+          case 'am_sharpen': { const amt = P('amount') / 100 * 2.0; if (amt > 0.01) step('color', { u_sharp: amt, u_bri: 0, u_con: 0, u_sat: 0, u_exp: 0, u_temp: 0, u_tint: 0, u_vib: 0, u_fi: 0 }); break; }
+          case 'am_streaks': { const a = P('angle') * Math.PI / 180, len = Math.max(2, P('length') * k); step('mblur', { u_vec: [Math.cos(a) * len, Math.sin(a) * len] }); const b = blurTex(cur, Math.max(1, len * 0.18)); step('glowsoft', { u_k: P('amount') / 100 * 1.2, u_tint: U.hexTo01(f.p.tint || '#FFFFFF') }, { name: 'u_g', tex: b }); release(b); break; }
+          case 'am_rays': { step('zblur', { u_c: [P('cx') / 100, P('cy') / 100], u_s: U.clamp(P('amount') / 100, 0, 1) }); break; }
+          case 'am_tile': { const sc = Math.max(0.2, P('scale')); step('warp', { u_mode: 0, u_scale: sc, u_center: [0.5, 0.5], u_dir: [0, 0], u_amt: 0, u_freq: 1, u_speed: 0 }); break; }
+          case 'am_randomdisplace': step('warp', { u_mode: 5, u_amt: P('mag'), u_freq: Math.max(0.5, P('scatter') * 8), u_speed: Math.max(0.05, P('speed') || 0.6), u_scale: 1, u_center: [0.5, 0.5], u_dir: [0, 0] }); break;
+          case 'am_fractalwarp4': step('warp', { u_mode: 6, u_amt: P('mag') * 12, u_freq: Math.max(1, P('scale')), u_speed: Math.max(0.05, P('speed') || 0.4), u_scale: 1, u_center: [0.5, 0.5], u_dir: [0, 0] }); break;
+          case 'am_wavewarp2': step('warp', { u_mode: 1, u_amt: P('amp'), u_freq: Math.max(0.5, P('freq')), u_speed: P('speed'), u_scale: 1, u_center: [0.5, 0.5], u_dir: [0, 0] }); break;
+          case 'am_turbulentdisplace3': step('warp', { u_mode: 5, u_amt: P('amount') * 5, u_freq: Math.max(0.5, 100 / Math.max(5, P('size'))), u_speed: Math.max(0.05, P('speed')), u_scale: 1, u_center: [0.5, 0.5], u_dir: [0, 0] }); break;
+          case 'am_circularripple': step('warp', { u_mode: 4, u_amt: P('strength'), u_freq: Math.max(1, P('freq')), u_speed: Math.max(0.05, P('speed')), u_scale: 1, u_center: [P('cx') / 100, P('cy') / 100], u_dir: [0, 0] }); break;
+          case 'am_displacemaprad': step('warp', { u_mode: 7, u_amt: P('amount') * 8, u_freq: 6, u_speed: 0.5, u_scale: 1, u_center: [0.5, 0.5], u_dir: [P('dx') / 100, P('dy') / 100] }); break;
+          case 'am_pinchbulge2': step('warp', { u_mode: 2, u_amt: P('amount'), u_freq: 1, u_speed: 0, u_scale: Math.max(0.1, P('radius') / 100), u_center: [P('cx') / 100, P('cy') / 100], u_dir: [0, 0] }); break;
+          case 'am_pinchbulge': step('warp', { u_mode: 3, u_amt: P('amount'), u_freq: 1, u_speed: 0, u_scale: Math.max(0.1, P('radius') / 100), u_center: [P('cx') / 100, P('cy') / 100], u_dir: [0, 0] }); break;
+          case 'am_wipe2': { const ang = P('angle') * Math.PI / 180; const prog = U.clamp(tl / Math.max(0.05, l.dur * Math.max(0.1, P('end') || 1)) , 0, 1.1); step('wipe', { u_prog: prog, u_soft: Math.max(0.01, P('softness') / 100), u_ang: ang }); break; }
+          case 'am_stretchsegment': break; // geometry handled in fxState
+
+          /* ---------- CapCut-style effects pack ---------- */
+          case 'fx_cap_anime': {
+            const sat = P('sat') / 100, temp = P('temp') / 100;
+            step('amgrade', { u_lift: [0.01, 0.01, 0.01], u_gain: [1, 1, 1], u_exp: 0.04, u_con: 0.1, u_sat: sat, u_vib: 0.1, u_temp: temp, u_tint: 0, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [0, 0, 0], u_hi: [0.02, 0.02, 0.03] });
+            const b = blurTex(cur, Math.max(2, cur.w * 0.012)); step('glowsoft', { u_k: P('glow') / 100 * 1.4, u_tint: [0.7, 0.88, 1.0], u_alpha: 1 }, { name: 'u_g', tex: b }); release(b); break;
+          }
+          case 'fx_cap_fire': { const a = P('angle') * Math.PI / 180; step('gradient', { u_c1: U.hexTo01('#FF7A18'), u_c2: U.hexTo01('#7A0B0B'), u_ang: a, u_scale: 1.2, u_alpha: P('amount') / 100, u_mode: 1 }); break; }
+          case 'fx_cap_cyber': { const sh2 = Math.max(1, P('shift') * k); step('gradient', { u_c1: U.hexTo01('#00F0FF'), u_c2: U.hexTo01('#FF2BD6'), u_ang: 0.8, u_scale: 1.3, u_alpha: P('amount') / 100 * 0.7, u_mode: 1 }); step('rgb', { u_off: [sh2 * 0.6, 0] }); break; }
+          case 'fx_cap_vintage': { const a = P('amount') / 100; step('amgrade', { u_lift: [0.02 * a, 0.018 * a, 0.01 * a], u_gain: [1.03, 0.99, 0.94], u_exp: 0, u_con: 0.08 * a, u_sat: -0.1 * a, u_vib: 0, u_temp: 0.16 * a, u_tint: 0.03 * a, u_fade: 0.12 * a, u_gamma: 1, u_bw: 0, u_sh: [0.03 * a, 0.02 * a, 0], u_hi: [0.02 * a, 0.01 * a, -0.02 * a] }); step('grain', { u_amt: P('grain') / 100 * a, u_gs: 1.4 * k }); break; }
+          case 'fx_cap_dream': { const b = blurTex(cur, Math.max(2, P('blur') * k)); step('mixtex', { u_k: 0.45 }, { name: 'u_g', tex: b }); const b2 = blurTex(cur, Math.max(2, P('blur') * k * 2.2)); step('glowsoft', { u_k: P('glow') / 100 * 1.2, u_tint: [1.0, 0.93, 0.86], u_alpha: 1 }, { name: 'u_g', tex: b2 }); release(b); release(b2); break; }
+          case 'fx_cap_hdr': { step('amgrade', { u_lift: [0, 0, 0], u_gain: [1, 1, 1], u_exp: 0, u_con: P('contrast') / 100 * 1.4, u_sat: P('sat') / 100, u_vib: 0.08, u_temp: 0, u_tint: 0, u_fade: 0, u_gamma: 1, u_bw: 0, u_sh: [-0.02, 0.0, 0.02], u_hi: [0.03, 0.02, 0.02] }); if (P('sharp') > 0.5) step('color', { u_sharp: P('sharp') / 100 * 1.8, u_bri: 0, u_con: 0, u_sat: 0, u_exp: 0, u_temp: 0, u_tint: 0, u_vib: 0, u_fi: 0 }); break; }
+          case 'fx_cap_noir': { step('amgrade', { u_lift: [0, 0, 0], u_gain: [1.02, 1.02, 1.02], u_exp: 0, u_con: P('contrast') / 100 * 1.3, u_sat: -1, u_vib: 0, u_temp: 0, u_tint: 0, u_fade: 0.02, u_gamma: 1, u_bw: 1, u_sh: [0, 0, 0], u_hi: [0.02, 0.02, 0.02] }); step('vignette', { u_amt: P('vignette') / 100, u_soft: 0.5 }); break; }
+          case 'fx_cap_soft': { const b = blurTex(cur, Math.max(1.5, P('blur') * k)); step('mixtex', { u_k: 0.55 }, { name: 'u_g', tex: b }); release(b); step('amgrade', { u_lift: [0.01, 0.01, 0.01], u_gain: [1, 1, 1], u_exp: P('bright') / 100, u_con: -0.04, u_sat: 0.04, u_vib: 0, u_temp: 0.04, u_tint: 0.02, u_fade: 0.03, u_gamma: 1, u_bw: 0, u_sh: [0, 0, 0], u_hi: [0.02, 0.02, 0.02] }); break; }
         }
       }
+      // rgb sep jitter & text/opacity effects
+      if (s.rgbSep && s.rgbSep * k > 0.2) { const off = s.rgbSep * k; step('rgb', { u_off: [off, 0] }); }
       if (s.glitch > 0.01 && !s.glitchDone) step('glitch', { u_block: Math.max(2, 18 * k), u_int: s.glitch, u_speed: 14 });
       if (s.mblur && s.mblur.len * k > 0.5) step('mblur', { u_vec: [Math.cos(s.mblur.a) * s.mblur.len * k, Math.sin(s.mblur.a) * s.mblur.len * k] });
+      // layer mask (v3): shape SDF + feather, expand, rotation + keyframes
+      if (l.mask && l.mask.on) {
+        const mk = l.mask, mval = (key) => { const arr = mk.kf && mk.kf[key]; return arr && arr.length ? M.kfVal(arr, tl) : (mk[key] === undefined ? 0 : mk[key]); };
+        const shapeMap = { linear: 0, mirror: 1, rect: 2, round: 2, ellipse: 3, circle: 3, triangle: 4, star: 5, heart: 6, split: 7 };
+        step('mask2', { u_shape: shapeMap[mk.shape] === undefined ? 2 : shapeMap[mk.shape], u_c: [mval('x'), mval('y')], u_hs: [Math.max(0.01, mval('w') / 2), Math.max(0.01, mval('h') / 2)], u_mrot: mval('rot') * Math.PI / 180, u_feather: Math.max(0.001, mval('feather')), u_round: mk.shape === 'round' ? 0.5 : Math.max(0, Math.min(0.9, mval('round'))), u_expand: mval('expand'), u_inv: mk.invert ? 1 : 0 });
+      }
       if (s.flash && s.flash.amt > 0.001) step('flash', { u_col: s.flash.col, u_amt: U.clamp(s.flash.amt, 0, 1) });
       return { tex: cur, owned };
     }
@@ -3446,13 +3691,37 @@ void main(){ vec4 c = texture(u_t, v_uv); vec2 p = floor(v_uv * u_size); float n
         const x = pcx + ((M.prop(l, 'x', tl) + s.dx) - pcx) * pack;
         const y = pcy + ((M.prop(l, 'y', tl) + s.dy) - pcy) * pack;
         const sx = M.prop(l, 'sx', tl) * s.ds * pack * (s.flipX === undefined ? 1 : s.flipX) * (s.sxF === undefined ? 1 : s.sxF);
-        const sy = M.prop(l, 'sy', tl) * s.ds * pack;
+        const sy = M.prop(l, 'sy', tl) * s.ds * pack * (s.flipY === undefined ? 1 : s.flipY) * (s.syV || 1);
         const rdeg = M.prop(l, 'rot', tl) + s.drot;
         const m = mul(mul(mul(mul(mul(T(x * sc, y * sc), R(rdeg)), K(M.prop(l, 'skx', tl), M.prop(l, 'sky', tl))), S(sx, sy)), T(-ax * cw * sc, -ay * ch * sc)), S(cw * sc, ch * sc));
         const blendMode = Cat.BLEND_ID[l.blend || 'normal'] || 0;
         const direct = blendMode === 0;
         let dst = acc, L = null;
         if (!direct) { L = target(W, H); clear(L); dst = L; }
+        /* Change BG (v3): draw replacement background behind cutout layers */
+        if (l.changeBg && l.changeBg.type && l.changeBg.type !== 'none') {
+          const bgT = target(W, H); clear(bgT);
+          if (l.changeBg.type === 'color') {
+            const col = U.hexTo01(l.changeBg.color || '#FFFFFF');
+            pass('solid', work, bgT, { u_col: [col[0], col[1], col[2], 1] });
+          } else if (l.changeBg.type === 'blur') {
+            const r = Math.max(2, (l.changeBg.blur || 18) * sc * 0.5);
+            const b = blurTex(src.tex, r);
+            quad({ tex: b.tex, w: b.w, h: b.h }, bgT, S(W, H), { blend: false, uv: [0, 0, 1, 1] });
+            release(b);
+          } else if (l.changeBg.type === 'image' && l.changeBg.media) {
+            const bmp = Media.bitmapSync(l.changeBg.media);
+            const be = layerTex(l.id + ':bg');
+            const kk = 'bg:' + l.changeBg.media;
+            if (bmp && be.key !== kk) { uploadTo(be, bmp, bmp.width || bmp.naturalWidth || W, bmp.height || bmp.naturalHeight || H); be.key = kk; }
+            if (be.key === kk) {
+              const iw = be.w || W, ih = be.h || H, k = Math.max(W / iw, H / ih), dw = iw * k, dh = ih * k;
+              quad(be, bgT, mul(T((W - dw) / 2, (H - dh) / 2), S(dw, dh)), { blend: false, uv: [0, 0, 1, 1] });
+            }
+          }
+          quad({ tex: bgT.tex, w: W, h: H }, dst, S(W, H), { blend: true, op: 1 });
+          release(bgT);
+        }
         if (needsAlpha && l.shadow && l.shadow.on) {
           const sb = blurTex(work, Math.max(0.5, l.shadow.blur * kfx));
           const a = (l.shadow.angle || 135) * Math.PI / 180, dist = (l.shadow.dist || 0) * sc;
@@ -4184,17 +4453,65 @@ const Exporter = (() => {
   }
 
   /**
-   * opts: {res, fps, quality, onProgress(frac, etaSec, stage), signal}
-   * returns {blob, name}
+   * Smart passthrough: a single untouched video can be copied as-is (no re-encode) — seconds instead of minutes.
+   * Returns original blob info or null.
+   */
+  function canPassthrough(p, res, fps) {
+    try {
+      if (!p || p.main.length !== 1) return null;
+      const l = p.main[0];
+      if (!l || l.type !== 'video' || !l.media || l.hidden) return null;
+      if (p.layers && p.layers.some(x => !x.hidden || (x.type === 'audio' && !x.muted))) return null;
+      if (l.tin || l.tout || l.tnext || l.curve || (l.speed || 1) !== 1 || l.srcIn > 0.01) return null;
+      if ((l.fx || []).length || (l.border && l.border.w > 0) || (l.shadow && l.shadow.on) || (l.blend && l.blend !== 'normal')) return null;
+      if (l.mask && l.mask.on) return null;
+      if (l.anim && (l.anim.in || l.anim.out || l.anim.loop || l.anim.combo)) return null;
+      if (l.kf && Object.keys(l.kf).length) return null;
+      const c = l.color || {};
+      if (c.bri || c.con || c.sat || c.exp || c.temp || c.tint || c.vib || c.sharp || c.filter || c.lut) return null;
+      if (l.fit !== 'fill' || (l.crop && (l.crop.l || l.crop.t || l.crop.r || l.crop.b))) return null;
+      const meta = Media.cached(l.media); if (!meta) return null;
+      if (Math.abs((meta.dur || 0) - l.srcDur) > 0.12) return null;
+      const d = outDims(p, res);
+      if (Math.abs((meta.w || 0) - d.w) > 2 || Math.abs((meta.h || 0) - d.h) > 2) return null;
+      const mfps = Math.round(meta.fps || 30);
+      if (Math.abs(mfps - fps) > 1) return null;
+      // output canvas aspect must match source aspect
+      if (Math.abs((p.width / p.height) - (d.w / d.h)) > 0.01) return null;
+      return { media: l.media, meta };
+    } catch (e) { return null; }
+  }
+  async function passthroughRun(p, onProgress, signal) {
+    const info = canPassthrough(p, p._ptRes || 0, p._ptFps || 30);
+    if (!info) return null;
+    onProgress(0.05, 0, 'fast');
+    const blob = await Media.blob(info.media);
+    if (!blob) return null;
+    if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+    onProgress(1, 0, 'done');
+    return { blob, name: fileName(p), passthrough: true };
+  }
+
+  /**
+   * opts: {res, fps, quality, fast, onProgress(frac, etaSec, stage), signal}
+   * returns {blob, name, passthrough?}
    */
   async function run(p, opts) {
-    const { res, fps, quality, onProgress = () => { }, signal } = opts;
+    const { res, fps, quality, onProgress = () => { }, signal, fast } = opts;
     if (!Codec.has.venc || !Codec.has.frame) throw Object.assign(new Error('This phone\'s browser doesn\'t support video export. Update Chrome/WebView.'), { fatal: true });
     const D = M.duration(p);
     if (D <= 0) throw Object.assign(new Error('This project is empty. Add something first.'), { fatal: true });
+    // Smart passthrough — untouched single video, same size/fps
+    if (fast !== false) {
+      const pt = canPassthrough(p, res, fps);
+      if (pt) {
+        const blob = await Media.blob(pt.media);
+        if (blob) { if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError'); onProgress(1, 0, 'done'); return { blob, name: fileName(p), passthrough: true }; }
+      }
+    }
     const { w, h } = outDims(p, res);
     const vbr = bitrate(res, fps, quality);
-    const vcfg = await Codec.videoConfig(w, h, fps, vbr);
+    const vcfg = await Codec.videoConfig(w, h, fps, vbr, fast);
     if (!vcfg) throw new Error(`${res}p @ ${fps}fps can't be exported on this phone.`);
     const needAudio = audioLayers(p).length > 0;
     const acfg = needAudio ? await Codec.audioConfig(48000, 2, audioBitrate()) : null;
@@ -4240,8 +4557,8 @@ const Exporter = (() => {
         const vf = new VideoFrame(canvas, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
         venc.encode(vf, { keyFrame: i % kfEvery === 0 });
         vf.close();
-        while (venc.encodeQueueSize > 3) { await new Promise(r => setTimeout(r, 3)); if (encErr) throw encErr; }
-        if (i % 3 === 0) {
+        while (venc.encodeQueueSize > 6) { await new Promise(r => setTimeout(r, 2)); if (encErr) throw encErr; }
+        if (i % 8 === 0) {
           const frac = (i + 1) / total;
           const el = (performance.now() - t0) / 1000;
           onProgress(0.05 + frac * 0.9, frac > 0.02 ? el / frac * (1 - frac) : null, 'video');
@@ -4302,7 +4619,7 @@ const Exporter = (() => {
     } finally { sources.forEach(s => s.close()); R.dispose(); }
   }
 
-  return { run, framePng, outDims, bitrate, estimateBytes, fileName, audioLayers };
+  return { run, framePng, outDims, bitrate, estimateBytes, fileName, audioLayers, canPassthrough };
 })();
 
 /* ---- 40_ai.js ---- */
@@ -5878,7 +6195,8 @@ const Projects = (() => {
     if (!p.updatedAt || opts.touch) p.updatedAt = Date.now();
     await DB.put('projects', p.id, clean(p));
     const prev = await DB.get('lib', ik(p.id));
-    await DB.put('lib', ik(p.id), indexOf(p, opts.thumb !== undefined ? opts.thumb : prev && prev.thumb));
+    let cover = null; try { cover = await DB.get('lib', 'cover:' + p.id); } catch (e) { }
+    await DB.put('lib', ik(p.id), indexOf(p, cover || (opts.thumb !== undefined ? opts.thumb : prev && prev.thumb)));
     const j = KV.get('journal', null);
     if (j && j.id === p.id && j.at <= p.updatedAt) KV.del('journal');
     ev.emit('change', p.id);
@@ -5910,12 +6228,13 @@ const Projects = (() => {
     const idx = await DB.get('lib', ik(id));
     const c = U.clone(p);
     c.id = U.uid('p'); c.name = (p.name + ' copy').slice(0, 60); c.createdAt = c.updatedAt = Date.now();
+    try { const cover = await DB.get('lib', 'cover:' + id); if (cover) await DB.put('lib', 'cover:' + c.id, cover); } catch (e) { }
     await save(c, { thumb: idx && idx.thumb });
     return c;
   }
   async function remove(ids) {
     for (const id of [].concat(ids)) {
-      await DB.del('projects', id); await DB.del('lib', ik(id));
+      await DB.del('projects', id); await DB.del('lib', ik(id)); try { await DB.del('lib', 'cover:' + id); } catch (e) { }
       for (const k of await DB.keys('lib', 'backup:' + id + ':')) await DB.del('lib', k);
       if (Session.p && Session.p.id === id) Session.p = null;
     }
@@ -5924,7 +6243,7 @@ const Projects = (() => {
   }
   async function setThumb(id, thumb) {
     const idx = await DB.get('lib', ik(id));
-    if (idx) { idx.thumb = thumb; await DB.put('lib', ik(id), idx); ev.emit('change', id); }
+    if (idx) { let cover = null; try { cover = await DB.get('lib', 'cover:' + id); } catch (e) { } idx.thumb = cover || thumb; await DB.put('lib', ik(id), idx); ev.emit('change', id); }
   }
   async function exists(id) { return !!(await DB.get('lib', ik(id))); }
 
@@ -5960,7 +6279,7 @@ const Projects = (() => {
   }
   const dropJournal = () => KV.del('journal');
 
-  return { list, save, load, create, rename, duplicate, remove, setThumb, exists, backup, backups, journal, pendingRecovery, recover, dropJournal, nextName, on: ev.on, indexOf };
+  return { list, save, load, create, rename, duplicate, remove, setThumb, exists, backup, backups, journal, pendingRecovery, recover, dropJournal, nextName, on: ev.on, emit: ev.emit, indexOf };
 })();
 
 /* the project currently open in the editor (kept in memory across screens) */
@@ -6160,8 +6479,8 @@ const Shell = (() => {
       UI.field('Resolution', h('div', { class: 'col' }, resSeg, tierWarn)),
       UI.field('Frame rate', UI.chips(Cat.FPS.map(f => ({ value: f, label: f + ' fps' })), fps, (v) => { fps = v; }, { style: 'padding:2px 0' })),
       UI.field('Background', UI.colorRow(bg, (v) => { bg = v; }, Cat.BG_SWATCHES)),
-      UI.field('Mode', h('div', { class: 'col' }, UI.seg([{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], mode, (v) => { mode = v; }),
-        h('div', { class: 't-cap muted', text: 'Simple: fewer buttons, fast edits. Pro: keyframes, blending, curves — the works. Motion: everything plus Motion Lab.' }))));
+      UI.field('Mode', h('div', { class: 'col' }, UI.seg(IS_LITE ? [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }] : [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], mode === 'motion' && IS_LITE ? 'pro' : mode, (v) => { mode = v === 'motion' && IS_LITE ? 'pro' : v; }),
+        h('div', { class: 't-cap muted', text: IS_LITE ? 'Simple: fewer buttons, fast edits. Pro: keyframes, blending, curves & more — no Motion Lab (Lite stays light).' : 'Simple: fewer buttons, fast edits. Pro: keyframes, blending, curves — the works. Motion: everything plus Motion Lab, XML/CC and 16-effect stacks.' }))));
     let creating = false;
     const go = h('button', { class: 'btn primary block', onclick: async () => {
       if (creating) return; creating = true;
@@ -7149,7 +7468,7 @@ const AIScreens = (() => {
       U.append(body, [
         ...group('Editing', [
           li('globe', 'App language', 'Interface language — English or Hinglish', UI.seg([{ value: 'english', label: 'English' }, { value: 'hinglish', label: 'Hinglish' }], S.get('language') || 'english', (v) => { set('language', v); I18N.set(v); })),
-          li('sliders', 'Default mode', 'Mode for new projects', UI.seg([{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], S.get('defaultMode'), (v) => set('defaultMode', v), 'sm')),
+          li('sliders', 'Default mode', 'Mode for new projects', UI.seg(IS_LITE ? [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }] : [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], S.get('defaultMode'), (v) => set('defaultMode', v === 'motion' && IS_LITE ? 'pro' : v), 'sm')),
           li('ratio', 'Default project', `${dp.ratio} · ${dp.res}p · ${dp.fps}fps`, null, () => defaultsSheet(render)),
           li('clock', 'Default layer duration', S.get('defaultLayerDur') + ' second (photo/text)', null, () => durSheet(render)),
           li('phone', 'Safe zone (new projects)', '', UI.seg([{ value: 'none', label: 'Off' }, { value: 'reels', label: 'Reels' }, { value: 'shorts', label: 'Shorts' }], S.get('safeZoneDefault'), (v) => set('safeZoneDefault', v))),
@@ -7173,7 +7492,8 @@ const AIScreens = (() => {
           li('shield', 'Privacy', 'Only scripts and audio go to Google Gemini. Videos are never uploaded. No account or login needed.'),
         ]),
         ...group('Community & Admin', [
-          li('globe', 'Community library', 'Official sounds, effects, filters & LUTs' + (Community.lastSyncAt() ? ' · synced ' + Shell.ago(Community.lastSyncAt()) : ''), null, () => Nav.go('community')),
+          li('globe', 'Community library', 'Official sounds, effects, filters, LUTs & templates' + (Community.lastSyncAt() ? ' · synced ' + Shell.ago(Community.lastSyncAt()) : ''), null, () => Nav.go('community')),
+          li('alert', 'Report content / copyright', 'Report a community item — reviewed by admin', null, () => { if (window.V3 && V3.openReportFlow) V3.openReportFlow(); }),
           li('shield', Community.isAdmin() ? 'Admin panel' : 'Admin sign in', Community.isAdmin() ? 'Signed in as admin — review & publish' : 'Review submissions and publish official content', null, () => Nav.go('community', { tab: 'admin' })),
           li('send', 'Report a problem on Discord', 'Join our Discord server for help & bug reports', null, () => U.openLink(CONFIG.LINKS.discord)),
         ]),
@@ -7182,6 +7502,16 @@ const AIScreens = (() => {
           li('cloud', 'Backup & Restore', 'Export or import settings, presets, templates and projects', null, () => Nav.go('backup')),
           li('fileimp', 'Import & Export', '.crea files, captions (.srt/.vtt) and settings', null, () => Nav.go('dataio')),
           li('download', 'Updates', 'Current version ' + CONFIG.VERSION_NAME + ' · check for updates', null, () => Nav.go('updates')),
+        ]),
+        ...group('Creator Tools', [
+          li('brush', 'Photo Editor', 'Photo studio, BG remover, filters, text, retouch, collage', null, () => Nav.go('photo')),
+          li('sparkles', 'AI Thumbnail Maker', 'Prompt Builder + direct Gemini image generation', null, () => Nav.go('thumb')),
+          li('layers', 'CC / XML Library', 'Apply CC presets or import Alight Motion XML', null, () => Nav.go('cc')),
+          li('download', 'Effect & Filter Store', 'Download or delete Alight Motion / CapCut style packs', null, () => Nav.go('packs')),
+          li('scissors', 'Smart Scene Cut', 'Auto-detect scenes and create clips', null, () => Nav.go('scenecut')),
+          li('zap', 'Quick Styles', 'Anime Edit, Manhwa Recap, Hook Intro, Suspense', null, () => Nav.go('quickstyle')),
+          li('export', 'Export Queue', 'Queue multiple exports with ETA', null, () => Nav.go('exportqueue')),
+          li('shield', 'Privacy, Copyright & Guidelines', 'Legal pages for both apps', null, () => Nav.go('legal', { doc: 'privacy' })),
         ]),
         ...group('Storage', [
           li('db', 'Storage use', est ? `${U.bytes(est.usage || 0)} use · ${U.bytes(est.quota || 0)} available` : 'Couldn\'t determine', null),
@@ -7196,7 +7526,7 @@ const AIScreens = (() => {
           li('refresh', 'Check for updates', 'Current version ' + CONFIG.VERSION_NAME, null, () => Nav.go('updates')),
         ]),
         ...group('About', [
-          li('info', 'About MemiCut', 'Version ' + CONFIG.VERSION_NAME + ' · links, OTA updates, troubleshooting', null, () => Nav.go('about')),
+          li('info', 'About ' + CONFIG.APP_NAME, (IS_LITE ? 'MemiCut Lite' : 'Memi Motion') + ' · Version ' + CONFIG.VERSION_NAME + ' · links, OTA updates, troubleshooting', null, () => Nav.go('about')),
           li('bug', 'Error log', 'Errors are saved only on this phone (crash reports)', UI.switch(S.get('crashReports'), (v) => set('crashReports', v), 'Crash reports')),
           li('list', 'View error log', ErrLog.list().length + ' entries', null, () => Nav.go('errlog')),
         ]),
@@ -7284,11 +7614,11 @@ const AIScreens = (() => {
     const cards = [
       h('div', { class: 'onb-card lang-card' }, art(['globe', 'text']), h('h2', { text: 'Choose your app language' }), h('p', { text: 'Use English or Hinglish. You can change this anytime in Settings.' }),
         h('div', { class: 'modepick' }, langOpt('english', 'text', 'English', 'Full interface in English'), langOpt('hinglish', 'globe', 'Hinglish', 'English letters, Hindi-style wording'))),
-      h('div', { class: 'onb-card' }, art(null, logo(150)), h('h2', { text: 'Welcome to MemiCut' }), h('p', { text: 'Offline, lag-free video editor — as simple as Alight Motion. Full editing even without internet.' })),
+      h('div', { class: 'onb-card' }, art(null, logo(150)), h('h2', { text: 'Welcome to ' + CONFIG.APP_NAME }), h('p', { text: CONFIG.APP_TAGLINE + ' Full editing works offline without internet.' })),
       h('div', { class: 'onb-card' }, art(['layout', 'effects', 'diamond']), h('h2', { text: 'Templates, effects, keyframes' }), h('p', { text: '20 ready templates, 20 effects, 8 transitions, text animations, speed curves and beat sync.' })),
-      h('div', { class: 'onb-card' }, art(['bulb', 'captions', 'wand']), h('h2', { text: 'AI tools for creators' }), h('p', { text: 'Idea Finder: paste a script, get edit ideas. Auto Captions, BG Remover and Upscaler too.' })),
+      h('div', { class: 'onb-card' }, art(['bulb', 'captions', 'wand']), h('h2', { text: 'AI + Photo tools' }), h('p', { text: 'Idea Finder, Auto Captions, AI Thumbnail Maker, Photo Editor, BG Remover, Upscaler and Smart Scene Cut.' })),
       h('div', { class: 'onb-card' }, h('h2', { text: 'How do you want to edit?' }), h('p', { text: 'You can switch anytime in Settings or the editor.' }),
-        h('div', { class: 'modepick' }, modeOpt('simple', 'zap', 'Simple', 'Fewer buttons, fast edits — for new editors'), modeOpt('pro', 'sliders', 'Pro', 'Keyframes, blending, curves — the works'), modeOpt('motion', 'sparkles', 'Motion', 'Everything in Pro plus Motion Lab combos and 16-effect stacks'))),
+        h('div', { class: 'modepick' }, modeOpt('simple', 'zap', 'Simple', 'Fewer buttons, fast edits — for new editors'), modeOpt('pro', 'sliders', 'Pro', 'Keyframes, blending, curves — the works'), IS_LITE ? null : modeOpt('motion', 'sparkles', 'Motion', 'Everything in Pro plus Motion Lab combos, XML/CC and 16-effect stacks'))),
     ];
     const track = h('div', { class: 'onb-track' }, cards);
     const dots = h('div', { class: 'dots' }, cards.map((_, i) => h('i', { class: i === 0 ? 'on' : '' })));
@@ -7796,6 +8126,7 @@ const Ed = (() => {
       U.append(bar, [
         TB('plus', 'Add', () => E.addSheet()),
         TB('video', 'Media', () => E.addMedia(true)),
+        TB('layers', 'Overlay', () => E.addMedia(false)),
         TB('text', 'Text', () => E.addText()),
         TB('music', 'Audio', () => E.audioSheet()),
         TB('captions', 'Captions', () => E.captions()),
@@ -7820,12 +8151,25 @@ const Ed = (() => {
     if (t === 'solid') add('bucket', 'Colour', () => P.solidColor(), dis);
     add('scissors', 'Split', () => E.splitSel(), dis);
     if (t === 'video' || t === 'audio') { add('speed', 'Speed', () => P.speed(), dis); add('volume', 'Volume', () => P.volume(), dis); }
-    if (t === 'audio') add('beat', 'Beats', () => P.beats(l.id), dis);
+    if (t === 'audio') { add('beat', 'Beats', () => P.beats(l.id), dis); if (window.V3) add('brush', 'Clean up', () => V3.openAudioCleanup(), dis); }
     if (M.isVisual(l) && t !== 'caption') add('effects', 'Effects', () => P.effects(), dis);
     if (t === 'video' || t === 'image' || t === 'placeholder') { add('palette', 'Filters', () => P.filters(), dis); add('sliders', 'Adjust', () => P.adjust(), dis); }
     if (main && idx < E.p.main.length - 1) add('blend', 'Transition', () => P.transition(idx), dis);
     if (t === 'video' || t === 'image' || t === 'placeholder') add('fit', 'Crop & Fit', () => P.crop(), dis);
     if (M.isVisual(l)) { add('move', 'Move', () => P.transform(), dis); add('opacity', 'Opacity', () => P.opacity(), dis); }
+    if (window.V3) {
+      if (M.isVisual(l)) {
+        add('sparkles', 'Animation', () => V3.openAnimations(), dis);
+        add('layers', 'Mask', () => V3.openMask(), dis);
+        add('copy', 'Object', () => V3.objectPanel(), {});
+      }
+      if (t === 'text' || t === 'caption') add('layers', 'Text behind', () => V3.textBehind(), dis);
+      if (t === 'video' || t === 'image' || t === 'placeholder') {
+        add('brush', 'Change BG', () => V3.openChangeBg(), dis);
+        add('zap', 'Enhance', () => V3.openEnhance(), dis);
+      }
+      if (t === 'video') add('link', l.muted ? 'Link audio' : 'Unlink', () => V3.unlinkAudio(l), dis);
+    }
     if (t === 'image') { add('wand', 'BG Remove', () => Nav.go('bgremove', { hash: l.media, layerId: l.id }), dis); add('upscale', 'Upscale', () => Nav.go('upscale', { hash: l.media, layerId: l.id }), dis); }
     if (E.isMotion() && M.isVisual(l)) add('zap', 'Motion', () => P.motionLab(), dis);
     if (pro && M.isVisual(l)) {
@@ -8042,8 +8386,9 @@ const Ed = (() => {
   /* ---------- the screen ---------- */
   Nav.register('editor', (params) => {
     const nameInp = h('input', { class: 'ed-name', maxlength: 60, 'aria-label': 'Project name' });
-    const modeSeg = UI.seg([{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], 'simple', (v) => {
+    const modeSeg = UI.seg(IS_LITE ? [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }] : [{ value: 'simple', label: 'Simple' }, { value: 'pro', label: 'Pro' }, { value: 'motion', label: 'Motion' }], 'simple', (v) => {
       if (!E.p) return;
+      if (IS_LITE && v === 'motion') v = 'pro';
       E.edit(() => { E.p.mode = v; }, { toolbar: true });
       E.closePanel();
       if (v === 'simple' && M.usesPro(E.p)) UI.toast('Advanced features stay in this project — Simple mode only hides their buttons. Switch to Pro or Motion to show them again.', { ms: 3500 });
@@ -8907,16 +9252,23 @@ Ed.Timeline = (() => {
       let editing = null;
       const tabList = () => [{ id: 'added', name: 'Added (' + (l.fx || []).length + ')' }].concat(pro ? Cat.FX_CATS.map(c => ({ id: c.id, name: c.name })) : [{ id: 'quick', name: 'Quick effects' }]).concat([{ id: 'presets', name: 'Presets' }]);
       let tab = startTab || ((l.fx || []).length ? 'added' : (pro ? 'move' : 'quick'));
+      let fxQuery = '', fxFilter = 'all';
       const onTab = (v) => { tab = v; editing = null; render(); };
       let tbEl = tabs(tabList(), tab, onTab);
+      const searchWrap = h('div', { class: 'pad fx-search', style: 'padding:6px 16px 0' },
+        h('input', { class: 'input', type: 'search', placeholder: 'Search effects, e.g. shake, glow, blur…', 'aria-label': 'Search effects', oninput: (e) => { fxQuery = e.target.value.trim().toLowerCase(); if (tab !== 'added' && tab !== 'presets') render(); } }),
+        h('div', { class: 'chips', style: 'padding:8px 0 2px' },
+          [['all', 'All'], ['fav', 'Favorites'], ['recent', 'Recent'], ['am', 'Alight Motion'], ['capcut', 'CapCut']].map(([v, lab]) => h('button', { class: 'chip' + (fxFilter === v ? ' on' : ''), dataset: { ff: v }, onclick: (e) => { fxFilter = v; searchWrap.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.ff === v)); if (tab === 'added' || tab === 'presets') { tab = pro ? 'move' : 'quick'; refreshTabs(); } render(); } }, lab))));
       const content = h('div');
-      body.append(tbEl, content);
+      body.append(tbEl, searchWrap, content);
       let refreshers = [];
       function add(id) {
+        if (window.V3 && !V3.effectAllowed(id)) { V3.promptPackForEffect(id).then(ok => { if (ok) add(id); }); return; }
         const fxCap = E.maxEffects();
         if ((l.fx || []).length >= fxCap) { UI.toast('Max per layer: ' + fxCap + ' effects', { type: 'warn' }); return; }
         const f = M.newFx(id);
         E.edit(() => { l.fx = l.fx || []; l.fx.push(f); });
+        if (window.V3) V3.noteRecent('fx', id);
         editing = f.iid; tab = 'added';
         refreshTabs(); render();
         // InShot-style live preview: play this layer so the effect is immediately visible while adjusting.
@@ -8943,12 +9295,26 @@ Ed.Timeline = (() => {
             officialEffectPresetsBlock(l, () => { render(); refreshTabs(); }),
             presetsBlock('fx', l, () => { render(); refreshTabs(); })));
         } else {
-          const ids = tab === 'quick' ? Cat.QUICK_FX : tab === 'ins' ? Cat.INSHOT_FX : Object.keys(Cat.EFFECTS).filter(id => Cat.EFFECTS[id].cat === tab);
+          let ids;
+          if (fxFilter === 'fav' || fxFilter === 'recent') ids = window.V3 ? V3.filterFxList(fxFilter) : [];
+          else if (fxFilter === 'am') ids = Object.keys(Cat.EFFECTS).filter(id => id.startsWith('am_'));
+          else if (fxFilter === 'capcut') ids = Object.keys(Cat.EFFECTS).filter(id => id.startsWith('cap_') || id.startsWith('fx_cap_'));
+          else ids = tab === 'quick' ? Cat.QUICK_FX : tab === 'ins' ? Cat.INSHOT_FX : Object.keys(Cat.EFFECTS).filter(id => Cat.EFFECTS[id].cat === tab);
+          if (fxQuery) ids = ids.filter(id => Cat.EFFECTS[id] && Cat.EFFECTS[id].name.toLowerCase().includes(fxQuery));
+          if (window.V3 && !IS_LITE) ids = ids.filter(id => !V3.packHidden(id));
+          if (window.V3 && IS_LITE) ids = ids.filter(id => !V3.packHidden(id));
           const grid = h('div', { class: 'fxgrid' });
-          ids.forEach(id => { const d = Cat.EFFECTS[id]; if (!d) return; grid.appendChild(h('button', { class: 'fxtile', onclick: () => add(id) }, h('div', { class: 'fx-th' }, ic(d.icon)), h('span', { text: d.name }))); });
-          content.appendChild(grid);
+          ids.forEach(id => {
+            const d = Cat.EFFECTS[id]; if (!d) return;
+            const locked = window.V3 && !V3.effectAllowed(id);
+            grid.appendChild(h('button', { class: 'fxtile' + (locked ? ' locked' : ''), onclick: () => add(id) }, h('div', { class: 'fx-th' }, ic(d.icon)), h('span', { text: d.name }), locked ? h('span', { class: 'fx-lk', text: 'Get pack' }) : null));
+          });
+          if (!ids.length) content.appendChild(UI.empty('effects', fxQuery ? 'No effect matches "' + fxQuery + '".' : 'No effects here yet. Browse Alight Motion / CapCut packs or add a favorite from an effect panel.'));
+          else content.appendChild(grid);
           content.appendChild(h('div', { class: 't-cap muted', style: 'padding:2px 16px 12px', text: 'Tap an effect to add it — its adjustment controls open straight away.' }));
-          if (!pro && tab === 'quick') content.appendChild(h('div', { class: 't-cap muted', style: 'padding:0 16px 12px', text: 'Switch to Pro or Motion for 30+ effects including InShot Picks, glitch, chroma key and shape mask.' }));
+          if (!pro && tab === 'quick') content.appendChild(h('div', { class: 't-cap muted', style: 'padding:0 16px 12px', text: 'Switch to Pro for more effects, or open Store to download Alight Motion & CapCut packs.' }));
+          if (tab === 'presets') { /* handled above */ }
+          else if (tab !== 'added' && fxFilter === 'all' && !fxQuery) content.appendChild(h('div', { class: 'pad', style: 'padding-bottom:12px' }, h('button', { class: 'btn secondary sm', onclick: () => { closePanel(); if (window.V3) Nav.go('packs'); } }, ic('download', 'sm'), 'Open Effect & Filter Store')));
         }
       }
       function renderEditor() {
@@ -8956,7 +9322,9 @@ Ed.Timeline = (() => {
         if (!f) { editing = null; return render(); }
         const d = Cat.EFFECTS[f.id];
         const wrap = h('div', { class: 'col', style: 'gap:12px;padding:12px 16px' });
-        wrap.appendChild(h('div', { class: 'row' }, h('button', { class: 'ibtn sm', 'aria-label': 'Back to list', onclick: () => { editing = null; render(); } }, ic('chevl', 'sm')), h('div', { class: 'grow t-head', text: d.name }),
+        const favBtn = h('button', { class: 'ibtn sm', 'aria-label': 'Favorite effect', title: 'Favorite', onclick: () => { if (window.V3) V3.toggleFav('fx', f.id); favBtn.classList.toggle('on', window.V3 && V3.isFav('fx', f.id)); } }, ic('star', 'sm'));
+        if (window.V3 && V3.isFav('fx', f.id)) favBtn.classList.add('on');
+        wrap.appendChild(h('div', { class: 'row' }, h('button', { class: 'ibtn sm', 'aria-label': 'Back to list', onclick: () => { editing = null; render(); } }, ic('chevl', 'sm')), h('div', { class: 'grow t-head', text: d.name }), favBtn,
           h('button', { class: 'btn ghost sm', onclick: () => { E.edit(() => { const i = l.fx.indexOf(f); if (i >= 0) l.fx.splice(i, 1); }); editing = null; render(); refreshTabs(); } }, ic('trash', 'sm'), 'Remove')));
         if (pro) wrap.appendChild(timeRow(l));
         for (const key in d.params) {
@@ -10039,6 +10407,7 @@ Ed.X = (() => {
     let res = Cat.RESOLUTIONS.includes(last.res) ? last.res : Math.min(1080, Cat.RESOLUTIONS.filter(r => r <= S).pop() || 720);
     let fps = Cat.FPS.includes(last.fps) ? Math.min(last.fps, Math.max(p.fps, 30)) : p.fps;
     let q = last.q === undefined ? 1 : last.q;
+    let fast = last.fast !== false;
     let ok = null;
     const resWrap = h('div'), fpsWrap = h('div'), presetWrap = h('div');
     const EXPORT_PRESETS = [
@@ -10061,18 +10430,21 @@ Ed.X = (() => {
       fpsWrap.appendChild(UI.chips(Cat.FPS.map(f => ({ value: f, label: f + ' fps' })), fps, (v) => { fps = v; renderOpts(); }, { style: 'padding:2px 0' }));
       const d = Exporter.outDims(p, res);
       const supported = !ok || ok[res + '@' + fps];
+      const pt = Exporter.canPassthrough ? Exporter.canPassthrough(p, res, fps) : null;
       est.innerHTML = '';
       U.append(est, [h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Output' }), h('b', { text: `${d.w}×${d.h} · ${fps}fps · MP4` })),
         h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Length' }), h('span', { text: U.dur(M.duration(p)) })),
         h('div', { class: 'row' }, h('span', { class: 'grow', text: 'Estimated size' }), h('span', { text: '~' + U.bytes(Exporter.estimateBytes(p, res, fps, q)) })),
+        h('div', { class: 'row', style: 'align-items:center;margin-top:6px' }, h('span', { class: 'grow', text: 'Fast export (hardware encoder + smart passthrough)' }), UI.switch(fast, (v) => { fast = v; renderOpts(); }, 'Fast export')),
+        pt && fast ? UI.banner('ok', 'zap', 'Smart passthrough ready — this untouched clip will be copied without re-encoding (seconds, original quality).') : null,
         res > S ? h('div', { class: 't-cap muted', text: 'Project ' + S + 'p — exporting above this won\'t add sharpness.' }) : null,
         !supported ? h('div', { class: 'err-text', text: 'This phone\'s encoder doesn\'t support this resolution/fps. Choose a lower one.' }) : null]);
       go.disabled = !supported;
     };
     const go = h('button', { class: 'btn primary block', onclick: () => {
-      KV.set('exportOpts', { res, fps, q });
+      KV.set('exportOpts', { res, fps, q, fast });
       sh.close();
-      setTimeout(() => Nav.go('exporting', { opts: { res, fps, quality: q } }), 60);
+      setTimeout(() => Nav.go('exporting', { opts: { res, fps, quality: q, fast } }), 60);
     } }, ic('export'), 'Export video');
     const frameBtn = h('button', { class: 'btn secondary block', onclick: async () => {
       frameBtn.disabled = true;
@@ -10125,8 +10497,8 @@ Ed.X = (() => {
           signal: ctl.signal,
           onProgress: (f, e, st) => {
             ring.set(f);
-            stage.textContent = { audio: 'Mixing audio…', video: 'Rendering video…', done: 'Done!' }[st] || '';
-            eta.textContent = e ? 'Time left ~' + U.dur(e) : '';
+            stage.textContent = { audio: 'Mixing audio…', video: 'Rendering & encoding video…', fast: 'Copying original video (no re-encode)…', done: 'Done!' }[st] || '';
+            eta.textContent = e ? 'Time left ~' + U.dur(e) : (st === 'video' ? 'Hardware encoder when available' : '');
           },
         }));
         state = 'done';
@@ -10151,6 +10523,7 @@ Ed.X = (() => {
       const video = h('video', { src: url, controls: true, playsinline: true, style: 'width:100%;max-height:46vh;background:#000;border-radius:12px;display:block' });
       U.append(body, [h('div', { class: 'col pad', style: 'gap:12px;padding-top:8px;padding-bottom:16px' },
         h('div', { class: 'row' }, h('span', { class: 'badge ok' }, ic('ok', 'xs'), 'Ready'), h('span', { class: 'muted', style: 'font-size:13px', text: `${d.w}×${d.h} · ${U.bytes(result.blob.size)} · ${U.dur(secs)} built in ` })),
+        result.passthrough ? h('div', { class: 'badge accent', style: 'align-self:flex-start' }, 'Fast passthrough — original quality, no re-encoding') : null,
         video,
         h('button', { class: 'btn primary block', onclick: async () => { AIScreens.saved(await U.download(result.blob, result.name), U.isApp() ? 'Video saved to gallery (Movies/MemiCut)' : 'Saving video: ' + result.name); } }, ic('download'), 'Save to phone'),
         h('button', { class: 'btn secondary block', onclick: () => Shell.shareBlob(result.blob, result.name, Session.p ? Session.p.name : 'Video') }, ic('share'), 'Share (WhatsApp, Instagram…)'),
@@ -10184,6 +10557,7 @@ Ed.X = (() => {
     await DB.open();
     await Luts.loadAll();
     await Community.init();
+    if (window.V3 && V3.boot) { try { V3.boot(); } catch (e) { console.warn('v3 boot', e); } }
     DB.on('quota', () => UI.toast('Storage is full! Delete old projects or unused media (Settings → Storage).', { type: 'err', ms: 6000 }));
     Nav.init(document.getElementById('app'));
     I18N.init(Settings.get('language') || 'english');

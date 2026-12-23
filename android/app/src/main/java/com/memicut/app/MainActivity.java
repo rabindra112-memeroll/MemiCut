@@ -1,0 +1,295 @@
+package com.memicut.app;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.provider.OpenableColumns;
+import android.util.Base64;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+
+/**
+ * MemiCut Lite / Memi Motion Android wrapper.
+ * One WebView loads the single-file offline app from assets (index.html for Memi Motion, lite.html for MemiCut Lite).
+ * Works on Android 10 (API 29) and above. No Play Services, no analytics, no ads.
+ */
+public class MainActivity extends Activity {
+    private static final int REQ_FILE = 1001;
+    private static final int REQ_AUDIO = 1002;
+    private static final int MAX_SHARED_BYTES = 12 * 1024 * 1024;
+
+    private WebView web;
+    private ValueCallback<Uri[]> filePathCallback;
+    private PermissionRequest pendingPermission;
+    private String pendingSharedJson;
+    private boolean pageLoaded = false;
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        getWindow().setStatusBarColor(Color.parseColor("#05070C"));
+        getWindow().setNavigationBarColor(Color.parseColor("#05070C"));
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#05070C"));
+        root.setFitsSystemWindows(true);
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#05070C"));
+        root.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setJavaScriptCanOpenWindowsAutomatically(false);
+        s.setSupportMultipleWindows(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true);
+
+        web.addJavascriptInterface(new Bridge(), "MemiCutAndroid");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri u = request.getUrl();
+                String scheme = u.getScheme() == null ? "" : u.getScheme();
+                if (scheme.equals("file")) return false;
+                if (scheme.equals("http") || scheme.equals("https")) {
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+                    return true;
+                }
+                return true;
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                pageLoaded = true;
+                deliverShared();
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (filePathCallback != null) { try { filePathCallback.onReceiveValue(null); } catch (Exception e) { } }
+                filePathCallback = callback;
+                try {
+                    Intent intent = params.createIntent();
+                    if (params.getMode() == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    startActivityForResult(Intent.createChooser(intent, "Choose file"), REQ_FILE);
+                    return true;
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this, "No file picker found on this phone.", Toast.LENGTH_LONG).show();
+                    return false;
+                }
+            }
+            @Override public void onPermissionRequest(PermissionRequest request) {
+                final String[] res = request.getResources();
+                boolean needsAudio = false;
+                for (String r : res) if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) needsAudio = true;
+                if (!needsAudio) { request.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { request.grant(res); return; }
+                pendingPermission = request;
+                requestPermissions(new String[]{ Manifest.permission.RECORD_AUDIO }, REQ_AUDIO);
+            }
+        });
+
+        handleShareIntent(getIntent());
+        String asset = BuildConfig.APP_ASSET;
+        web.loadUrl("file:///android_asset/" + asset);
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_AUDIO && pendingPermission != null) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) pendingPermission.grant(pendingPermission.getResources());
+            else pendingPermission.deny();
+            pendingPermission = null;
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_FILE) return;
+        Uri[] result = null;
+        if (resultCode == RESULT_OK && data != null) {
+            if (data.getClipData() != null) {
+                ClipData clip = data.getClipData();
+                ArrayList<Uri> list = new ArrayList<>();
+                for (int i = 0; i < clip.getItemCount(); i++) {
+                    Uri u = clip.getItemAt(i).getUri(); if (u != null) list.add(u);
+                }
+                if (!list.isEmpty()) result = list.toArray(new Uri[0]);
+            }
+            if (result == null && data.getData() != null) result = new Uri[]{ data.getData() };
+        }
+        if (filePathCallback != null) { filePathCallback.onReceiveValue(result); filePathCallback = null; }
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleShareIntent(intent);
+    }
+
+    private void handleShareIntent(Intent intent) {
+        if (intent == null) return;
+        Uri uri = null;
+        if (Intent.ACTION_SEND.equals(intent.getAction())) uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+        else if (Intent.ACTION_VIEW.equals(intent.getAction())) uri = intent.getData();
+        if (uri == null) return;
+        final Uri furi = uri;
+        final String mime = intent.getType() != null ? intent.getType() : getContentResolver().getType(furi);
+        new Thread(() -> {
+            try {
+                String name = "shared-file";
+                try (Cursor c = getContentResolver().query(furi, null, null, null, null)) {
+                    if (c != null && c.moveToFirst()) {
+                        int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
+                        if (idx >= 0) name = c.getString(idx);
+                    }
+                } catch (Exception e) { }
+                InputStream in = getContentResolver().openInputStream(furi);
+                if (in == null) return;
+                ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                byte[] buf = new byte[65536]; int n, total = 0;
+                while ((n = in.read(buf)) > 0) {
+                    total += n; if (total > MAX_SHARED_BYTES) { in.close(); runOnUiThread(() -> Toast.makeText(MainActivity.this, "Shared file is too large for share-to-edit (max 12 MB in APK bridge).", Toast.LENGTH_LONG).show()); return; }
+                    bos.write(buf, 0, n);
+                }
+                in.close();
+                JSONObject o = new JSONObject();
+                o.put("name", name); o.put("mime", mime == null ? "" : mime); o.put("data", Base64.encodeToString(bos.toByteArray(), Base64.NO_WRAP));
+                pendingSharedJson = o.toString();
+                runOnUiThread(this::deliverShared);
+            } catch (Exception e) { }
+        }).start();
+    }
+    private void deliverShared() {
+        if (pageLoaded && pendingSharedJson != null && web != null) {
+            final String json = pendingSharedJson; pendingSharedJson = null;
+            web.evaluateJavascript("window.V3 && V3.onSharedFile && V3.onSharedFile(" + JSONObject.quote(json) + ")", null);
+        }
+    }
+
+    @Override public void onBackPressed() {
+        if (web != null && web.canGoBack()) { web.goBack(); return; }
+        super.onBackPressed();
+    }
+
+    @Override protected void onDestroy() {
+        try { if (web != null) { web.removeJavascriptInterface("MemiCutAndroid"); web.destroy(); } } catch (Exception e) { }
+        super.onDestroy();
+    }
+
+    /** JavaScript bridge exposed as window.MemiCutAndroid */
+    public class Bridge {
+        private OutputStream out;
+        private Uri uri;
+        private String pendingFileMime;
+
+        @JavascriptInterface public String begin(String name, String mime) {
+            try {
+                closePending(false);
+                String safe = (name == null ? "file" : name).replaceAll("[^A-Za-z0-9._ -]", "_");
+                if (mime == null || mime.isEmpty()) mime = "application/octet-stream";
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                v.put(MediaStore.MediaColumns.MIME_TYPE, mime);
+                Uri collection;
+                if (mime.startsWith("video/")) { collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI; v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/MemiCut"); }
+                else if (mime.startsWith("image/")) { collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI; v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/MemiCut"); }
+                else { collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI; v.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/MemiCut"); }
+                Uri u = getContentResolver().insert(collection, v);
+                if (u == null) return "";
+                OutputStream os = getContentResolver().openOutputStream(u, "w");
+                if (os == null) { getContentResolver().delete(u, null, null); return ""; }
+                uri = u; out = os; pendingFileMime = mime;
+                return u.toString();
+            } catch (Exception e) { return ""; }
+        }
+
+        @JavascriptInterface public boolean write(String b64) {
+            if (out == null) return false;
+            try { out.write(Base64.decode(b64, Base64.DEFAULT)); return true; }
+            catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface public String end() {
+            try {
+                if (out != null) { out.flush(); out.close(); }
+                String s = uri != null ? uri.toString() : "";
+                out = null; uri = null;
+                return s;
+            } catch (Exception e) { closePending(true); return ""; }
+        }
+
+        @JavascriptInterface public void cancel() { closePending(true); }
+        private void closePending(boolean delete) {
+            try { if (out != null) out.close(); } catch (Exception e) { }
+            if (delete && uri != null) { try { getContentResolver().delete(uri, null, null); } catch (Exception e) { } }
+            out = null; uri = null;
+        }
+
+        @JavascriptInterface public void share(final String uriStr, final String mime, final String title) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(mime == null ? "*/*" : mime);
+                    i.putExtra(Intent.EXTRA_STREAM, Uri.parse(uriStr));
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, title == null ? "Share" : title));
+                } catch (Exception e) { Toast.makeText(MainActivity.this, "Could not open share sheet.", Toast.LENGTH_SHORT).show(); }
+            });
+        }
+
+        @JavascriptInterface public void keepAwake(final boolean on) {
+            runOnUiThread(() -> {
+                try {
+                    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    Intent svc = new Intent(MainActivity.this, ExportService.class);
+                    if (on) { if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc); }
+                    else stopService(svc);
+                } catch (Exception e) { }
+            });
+        }
+
+        @JavascriptInterface public void toast(final String msg) {
+            runOnUiThread(() -> Toast.makeText(MainActivity.this, msg == null ? "" : msg, Toast.LENGTH_SHORT).show());
+        }
+
+        @JavascriptInterface public String getEdition() { return BuildConfig.EDITION; }
+    }
+}

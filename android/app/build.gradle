@@ -1,0 +1,49 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.memicut.app'
+    compileSdk 35
+    buildToolsVersion '35.0.0'
+
+    defaultConfig {
+        minSdk 29
+        targetSdk 35
+        versionCode 4
+        versionName '3.0.0'
+    }
+
+    flavorDimensions "edition"
+    productFlavors {
+        motion {
+            dimension "edition"
+            applicationId "com.memimotion.app"
+            resValue "string", "app_name", "Memi Motion"
+            buildConfigField "String", "EDITION", "\"motion\""
+            buildConfigField "String", "APP_ASSET", "\"index.html\""
+        }
+        lite {
+            dimension "edition"
+            applicationId "com.memicut.lite"
+            resValue "string", "app_name", "MemiCut Lite"
+            buildConfigField "String", "EDITION", "\"lite\""
+            buildConfigField "String", "APP_ASSET", "\"lite.html\""
+        }
+    }
+
+    buildFeatures { buildConfig true }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Sideload releases use the standard Android debug keystore. Replace with your own keystore via CI secrets for store uploads.
+            signingConfig signingConfigs.debug
+        }
+        debug { minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    packaging { resources { excludes += ['META-INF/*'] } }
+}

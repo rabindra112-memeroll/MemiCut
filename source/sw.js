@@ -1,6 +1,6 @@
-/* MemiCut service worker — keeps the single-file app available offline. */
-const CACHE = 'memicut-v2-shell-1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+/* MemiCut / Memi Motion service worker — keeps both single-file apps + pack files available offline. */
+const CACHE = 'memicut-v3-shell-1';
+const SHELL = ['./', './index.html', './lite.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => { }).then(() => self.skipWaiting()));
 });
@@ -15,12 +15,12 @@ self.addEventListener('fetch', (event) => {
   if (req.mode === 'navigate') {
     event.respondWith(fetch(req).then((res) => {
       const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => { });
+      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => { });
       return res;
-    }).catch(() => caches.match('./index.html')));
+    }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html'))));
     return;
   }
-  if (/\.(png|webmanifest|js|css)$/.test(url.pathname)) {
+  if (/\.(png|webmanifest|js|css|json|html)$/.test(url.pathname)) {
     event.respondWith(caches.match(req).then((hit) => hit || fetch(req).then((res) => {
       const copy = res.clone();
       caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => { });

@@ -319,8 +319,8 @@ const NextFeatures = (() => {
       const left = Diag.timeLeft();
       U.append(body, [
         h('div', { class: 'col', style: 'align-items:center;padding:22px 16px 10px;gap:8px;text-align:center' }, logo(88, '#0D1420'),
-          h('div', { class: 'wordmark', style: 'font-size:26px', html: 'Memi<b>Cut</b>' }),
-          h('div', { class: 'muted', text: 'Light editor for anime & manhwa recaps.' }),
+          h('div', { class: 'wordmark', style: 'font-size:26px', html: CONFIG.IS_LITE ? 'Memi<b>Cut</b> <span class="badge accent">Lite</span>' : 'Memi <b>Motion</b>' }),
+          h('div', { class: 'muted', text: CONFIG.APP_TAGLINE }),
           h('span', { class: 'badge dim' }, 'Version ' + CONFIG.VERSION_NAME + ' (' + CONFIG.VERSION_CODE + ')')),
         h('div', { class: 'group-h', text: 'Community' }),
         h('div', { class: 'card group list' },
@@ -329,10 +329,22 @@ const NextFeatures = (() => {
           linkRow('instagram', 'Instagram', '@gunxplains', CONFIG.LINKS.instagram),
           linkRow('globe', 'GitHub', '@rabindra112-memeroll', CONFIG.LINKS.github),
           linkRow('send', 'Discord server', 'Join for updates, help & bug reports', CONFIG.LINKS.discord),
-          actionRow('star', 'Star MemiCut on GitHub', 'rabindra112-memeroll/MemiCut', () => U.openLink(CONFIG.LINKS.repo))),
+          actionRow('star', 'Star on GitHub', 'rabindra112-memeroll/MemiCut', () => U.openLink(CONFIG.LINKS.repo))),
+        h('div', { class: 'group-h', text: 'Tools & Downloads' }),
+        h('div', { class: 'card group list' },
+          actionRow('download', 'Effect & Filter Store', 'Download / delete AM & CapCut style packs', () => Nav.go('packs')),
+          actionRow('layers', 'CC / XML Library', 'Apply CC presets or import Alight Motion XML', () => Nav.go('cc')),
+          actionRow('brush', 'Photo Editor', 'Photo studio, BG remover, retouch & collage', () => Nav.go('photo')),
+          actionRow('sparkles', 'AI Thumbnail Maker', 'Prompt builder + direct Gemini image generation', () => Nav.go('thumb')),
+          actionRow('export', 'Export Queue', 'Queue exports with ETA and fast passthrough', () => Nav.go('exportqueue'))),
+        h('div', { class: 'group-h', text: 'Legal' }),
+        h('div', { class: 'card group list' },
+          actionRow('shield', 'Privacy Policy', 'Your media stays on your phone', () => Nav.go('legal', { doc: 'privacy' })),
+          actionRow('file', 'Copyright & Content Policy', 'Copyright, trademarks & removal requests', () => Nav.go('legal', { doc: 'copyright' })),
+          actionRow('book', 'Community Guidelines', 'Rules for community submissions', () => Nav.go('legal', { doc: 'guidelines' }))),
         h('div', { class: 'group-h', text: 'App information' }),
         h('div', { class: 'card group list' },
-          h('div', { class: 'li' }, h('div', { class: 'li-ic' }, ic('info', 'sm')), h('div', { class: 'grow' }, h('div', { class: 'li-t', text: 'Version' }), h('div', { class: 'li-s', text: 'MemiCut ' + CONFIG.VERSION_NAME + ' · build ' + CONFIG.VERSION_CODE }))),
+          h('div', { class: 'li' }, h('div', { class: 'li-ic' }, ic('info', 'sm')), h('div', { class: 'grow' }, h('div', { class: 'li-t', text: 'Version' }), h('div', { class: 'li-s', text: CONFIG.APP_NAME + ' ' + CONFIG.VERSION_NAME + ' · build ' + CONFIG.VERSION_CODE + ' · ' + (CONFIG.IS_LITE ? 'MemiCut Lite' : 'Memi Motion') }))),
           actionRow('download', 'Check for updates', 'Latest stable release from GitHub', () => Nav.go('updates')),
           h('div', { class: 'li' }, h('div', { class: 'li-ic' }, ic('shield', 'sm')), h('div', { class: 'grow' }, h('div', { class: 'li-t', text: 'Current bundle' }), h('div', { class: 'li-s', text: bundleLabel() })))),
         h('div', { class: 'group-h', text: 'OTA updates' }),
@@ -349,7 +361,7 @@ const NextFeatures = (() => {
           actionRow('send', 'Report a problem on Discord', 'Join the Discord server and describe the issue (automatic video upload comes later)', () => U.openLink(CONFIG.LINKS.discord))),
         h('div', { class: 'group-h', text: 'Open-source licences' }),
         h('div', { class: 'card group list' }, lic.map(([n, l, s]) => h('div', { class: 'li' }, h('div', { class: 'grow' }, h('div', { class: 'li-t', text: n }), h('div', { class: 'li-s', text: s })), h('span', { class: 'badge dim' }, l)))),
-        h('p', { class: 'muted pad', style: 'font-size:12px;line-height:18px', text: 'Your videos and photos stay only on your phone. MemiCut doesn\'t use an account, login or tracking. Idea Finder and Captions run online through Google Gemini using your own key. Community sync and update checks need internet.' }),
+        h('p', { class: 'muted pad', style: 'font-size:12px;line-height:18px', text: 'Your videos and photos stay only on your phone. ' + CONFIG.APP_NAME + ' doesn\'t use an account, login or tracking. Gemini features (Idea Finder, Captions, AI Thumbnail image, AI Photo Edit) run only when you tap them, through Google Gemini using your own key. Community sync and update checks need internet. MemiCut Lite and Memi Motion are independent apps — not affiliated with Alight Motion, CapCut, InShot, Canva, PicsArt, PixelLab, Wink or Google.' }),
         h('div', { style: 'height:28px' })]);
     }
     return { el, mount() { Diag.init(); render(); offs.push(Nav.on('change', () => { if (Nav.current() && Nav.current().name === 'about') render(); })); }, unmount() { offs.forEach(f => { try { f(); } catch (e) { } }); offs = []; } };
@@ -386,7 +398,7 @@ const NextFeatures = (() => {
           const go = await UI.dialog({ title: 'Update available — v' + r.latest, text: (r.notes ? r.notes + '\n\n' : '') + 'Current version: v' + r.current, icon: 'download', actions: [{ label: 'Later', kind: 'secondary', value: false }, { label: 'Download update', kind: 'primary', value: true }], cancelValue: false });
           if (go) { U.openLink(r.url); Diag.add('updates', 'Opened update link', r.url); }
         } else {
-          const txt = r.status === 'none' ? 'No GitHub release has been published yet.\n\nCurrent Version: v' + r.current : 'You\'re using the latest version of MemiCut.\n\nCurrent Version: v' + r.current;
+          const txt = r.status === 'none' ? 'No GitHub release has been published yet.\n\nCurrent Version: v' + r.current : 'You\'re using the latest version of ' + CONFIG.APP_NAME + '.\n\nCurrent Version: v' + r.current;
           await UI.dialog({ title: r.status === 'none' ? 'No Releases Yet' : 'App Up to Date', text: txt, icon: 'ok', actions: [{ label: 'OK', kind: 'primary', value: true }], cancelValue: true });
         }
       } catch (e) {
