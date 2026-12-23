@@ -52,6 +52,7 @@ jobs:
       - name: Collect APK artifacts
         run: |
           VERSION=$(grep -m1 "versionName" android/app/build.gradle | sed -E "s/.*versionName[[:space:]]*['\"]([^'\"]+)['\"].*/\1/")
+          echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "Building artifacts for v${VERSION}"
           mkdir -p dist
           cp android/app/build/outputs/apk/motion/release/app-motion-release.apk "dist/MemiMotion-v${VERSION}.apk"
@@ -77,3 +78,35 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: false
+
+      - name: Read release highlights for Discord
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES=$(gh release view "$GITHUB_REF_NAME" --json body -q .body | tr '\n' '|' | cut -c1-900)
+          echo "RELEASE_NOTES=${NOTES}" >> "$GITHUB_ENV"
+
+      - name: Notify Discord — MemiCut Updates
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_UPDATES }}
+        run: python3 tools/discord_notify.py updates
+
+      - name: Notify Discord — MemiCut Website
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_WEBSITE }}
+        run: python3 tools/discord_notify.py website
+
+      - name: Notify Discord — MemiCut App
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_APP }}
+        run: python3 tools/discord_notify.py app
+
+      - name: Notify Discord — MemiCut App (CI test build)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_APP }}
+        run: python3 tools/discord_notify.py app-ci

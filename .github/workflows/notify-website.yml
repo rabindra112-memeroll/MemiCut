@@ -1,0 +1,31 @@
+name: Notify Discord — Website updates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'lite.html'
+      - 'source/src/**'
+      - 'source/build.py'
+      - 'packs/**'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip discord]')"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Notify Discord — MemiCut Website
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_WEBSITE }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.event.head_commit.url }}
+        run: python3 tools/discord_notify.py website-ci

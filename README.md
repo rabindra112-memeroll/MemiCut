@@ -131,6 +131,30 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.
 
+## 💬 Discord notifications (4 channels)
+
+The Discord server has four MemiCut channels. Each one gets only the content relevant to it:
+
+| Channel | GitHub secret / storage | What is posted automatically | Trigger |
+|---|---|---|---|
+| **#memicut-updates** | `DISCORD_WEBHOOK_UPDATES` | Full release announcement: highlights, both APKs, web links, release notes + SHA256 | Every `v*` stable release tag |
+| **#memicut-website** | `DISCORD_WEBHOOK_WEBSITE` | Website/PWA release post **and** short “Website source updated” post with commit link | `v*` release + pushes to `main` touching `index.html`, `lite.html`, `source/**`, `packs/**`, manifest/sw |
+| **#memicut-app** | `DISCORD_WEBHOOK_APP` | APK release post (both APK downloads, sizes, Android 10+, install notes) + “APK CI build passed” for manual CI runs | `v*` release + `workflow_dispatch` runs |
+| **#memicut-bugs** | Stored only in Supabase private config (never GitHub/app) | In-app bug reports with description, app/version, device info, redacted logs, optional screenshot/short screen recording | New row in `bug_reports` → Postgres trigger → Discord via `pg_net` |
+
+### Setup (one-time, secrets never committed)
+1. **Create webhooks in Discord** — for each of the 4 channels: `Channel ⚙ → Integrations → Webhooks → New Webhook → Copy Webhook URL`. Name them `MemiCut Updates`, `MemiCut Website`, `MemiCut App`, `MemiCut Bugs`.
+2. **GitHub secrets** — Repo → Settings → Secrets and variables → Actions → New repository secret:
+   - `DISCORD_WEBHOOK_UPDATES`
+   - `DISCORD_WEBHOOK_WEBSITE`
+   - `DISCORD_WEBHOOK_APP`
+   (The bugs webhook is **not** added to GitHub — it goes only into Supabase in the next step.)
+3. **Bugs relay in Supabase** — open Supabase Dashboard → SQL Editor → paste [`docs/discord-bugs-setup.sql`](docs/discord-bugs-setup.sql), replace `PASTE_BUGS_WEBHOOK_URL_HERE` with your **#memicut-bugs** webhook URL, and Run.
+   - Creates `bug_reports`, private webhook config, public `bug-attachments` bucket (10 MB limit), and the `pg_net` Discord trigger.
+   - In the app: **About → Troubleshooting → Create bug report → Send to MemiCut Bugs**. If the inbox isn’t activated yet, the sheet falls back cleanly to “Share / save report file instead”.
+
+Tested locally without secrets: `bot` steps skip cleanly when a secret is empty, so CI never fails before setup. `tools/discord_notify.py updates|website|app|app-ci|website-ci --dry-run` prints the exact payloads.
+
 ## 🛠 Build from source
 
 ```bash

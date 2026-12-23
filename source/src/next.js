@@ -658,36 +658,99 @@ const NextFeatures = (() => {
   /* ----- Bug report (packages description + screenshot + redacted logs) ----- */
   function openBugReport() {
     const desc = h('textarea', { class: 'input', rows: 4, maxlength: 1200, placeholder: 'What happened? Steps to reproduce, what you expected…', 'aria-label': 'Describe the problem' });
-    let shot = null; const shotName = h('div', { class: 't-cap muted', text: 'No screenshot attached' });
-    const pickShot = h('button', { class: 'btn secondary sm', onclick: async () => { const fs = await U.pickFiles('image/*', false); if (!fs.length) return; shot = fs[0]; shotName.textContent = shot.name + ' · ' + U.bytes(shot.size); } }, ic('image', 'sm'), 'Attach screenshot');
+    let att = null;
+    const attName = h('div', { class: 't-cap muted', text: 'No screenshot or screen recording attached (optional)' });
+    const pickAtt = async (accept, kind) => {
+      const fs = await U.pickFiles(accept, false); if (!fs.length) return;
+      const f = fs[0];
+      if (f.size > 10 * 1024 * 1024) { UI.toast('Attachment must be 10 MB or smaller. For longer videos, post it in the Discord bugs channel directly.', { type: 'warn', ms: 3600 }); return; }
+      att = f; att.kind = kind;
+      attName.textContent = (kind === 'video' ? 'Screen recording: ' : 'Screenshot: ') + f.name + ' · ' + U.bytes(f.size);
+    };
+    const pickShot = h('button', { class: 'btn secondary sm', onclick: () => pickAtt('image/*', 'image') }, ic('image', 'sm'), 'Screenshot');
+    const pickVid = h('button', { class: 'btn secondary sm', onclick: () => pickAtt('video/*', 'video') }, ic('video', 'sm'), 'Screen recording');
     const err = h('div', { class: 'err-text hidden' });
-    const btn = h('button', { class: 'btn primary block' }, ic('send', 'sm'), 'Create report');
+    const btn = h('button', { class: 'btn primary block' }, ic('send', 'sm'), 'Send to MemiCut Bugs');
+    const shareBtn = h('button', { class: 'btn secondary block' }, ic('share', 'sm'), 'Share / save report file instead');
+    const resetBtn = () => { btn.disabled = false; btn.replaceChildren(ic('send', 'sm'), document.createTextNode('Send to MemiCut Bugs')); };
     const sh = UI.sheet({ title: 'Bug report / feedback', body: h('div', { class: 'col', style: 'gap:12px' },
-      h('div', { class: 't-cap muted', text: 'Your report includes redacted app logs + device info. Save/share the report file on our Discord server for now — automatic Discord upload will be added later.' }),
+      h('div', { class: 't-cap muted', text: 'Your report is sent privately to the MemiCut Bugs Discord channel with redacted app logs + device info. Attach a screenshot or short screen recording (max 10 MB). No account needed.' }),
       UI.field('Describe the problem', desc),
-      UI.field('Screenshot (optional)', h('div', { class: 'col', style: 'gap:6px' }, pickShot, shotName)), err), footer: btn });
+      UI.field('Attachment (optional)', h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 'row', style: 'flex-wrap:wrap;gap:6px' }, pickShot, pickVid), attName)), err,
+      h('div', { class: 't-cap muted', text: 'If automatic sending is unavailable (bug inbox not activated / offline), use “Share / save report file” and post it on our Discord server.' }), shareBtn), footer: btn });
+
+    async function buildPackage() {
+      const logs = await buildLogsText();
+      const reportTxt = CONFIG.APP_NAME + ' bug report\n==================\n\nUser description:\n' + desc.value.trim() + '\n\n' + logs;
+      let blob, name;
+      if (att) {
+        const ext = (att.name.split('.').pop() || (att.kind === 'video' ? 'mp4' : 'jpg')).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin';
+        blob = await Zip.build([{ name: 'report.txt', data: reportTxt }, { name: (att.kind === 'video' ? 'recording.' : 'screenshot.') + ext, data: att }]);
+        name = CONFIG.APP_NAME.replace(/\s+/g, '') + '-bug-report-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.zip';
+      } else {
+        blob = new Blob([reportTxt], { type: 'text/plain' });
+        name = CONFIG.APP_NAME.replace(/\s+/g, '') + '-bug-report-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt';
+      }
+      return { logs, reportTxt, blob, name };
+    }
+
+    shareBtn.onclick = async () => {
+      err.classList.add('hidden');
+      if (desc.value.trim().length < 5) { err.textContent = 'Please describe the problem in a few words.'; err.classList.remove('hidden'); desc.focus(); return; }
+      try {
+        const pkg = await buildPackage();
+        Diag.add('report', 'Bug report file created', 'attachment=' + (att ? att.kind : 'none'));
+        sh.close();
+        const r = await U.shareFile(pkg.blob, pkg.name, CONFIG.APP_NAME + ' bug report');
+        if (r === 'failed') await U.download(pkg.blob, pkg.name);
+        UI.toast('Report ready — post it in our Discord bugs channel', { type: 'ok', ms: 3200, action: { label: 'Open Discord', fn: () => U.openLink(CONFIG.LINKS.discord) } });
+      } catch (e) { err.textContent = e.message || 'Could not create report.'; err.classList.remove('hidden'); }
+    };
+
     btn.onclick = async () => {
       err.classList.add('hidden');
       if (desc.value.trim().length < 5) { err.textContent = 'Please describe the problem in a few words.'; err.classList.remove('hidden'); desc.focus(); return; }
-      btn.disabled = true; btn.textContent = 'Creating report…';
+      btn.disabled = true; btn.textContent = 'Sending report…';
       try {
         const logs = await buildLogsText();
-        const reportTxt = 'MemiCut bug report\n==================\n\nUser description:\n' + desc.value.trim() + '\n\n' + logs;
-        let blob, name;
-        if (shot) {
-          const ext = (shot.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'jpg';
-          blob = await Zip.build([{ name: 'report.txt', data: reportTxt }, { name: 'screenshot.' + ext, data: shot }]);
-          name = 'MemiCut-bug-report-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.zip';
-        } else {
-          blob = new Blob([reportTxt], { type: 'text/plain' });
-          name = 'MemiCut-bug-report-' + new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19) + '.txt';
+        let attachUrl = '', attachType = '';
+        if (att) {
+          if (att.size > 10 * 1024 * 1024) throw new Error('Attachment is larger than 10 MB. Use “Share / save report file” instead.');
+          const ext = (att.name.split('.').pop() || (att.kind === 'video' ? 'mp4' : 'jpg')).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'bin';
+          const path = 'bugs/' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+          const up = await fetch(COMMUNITY.URL + '/storage/v1/object/bug-attachments/' + path, { method: 'POST', headers: { apikey: COMMUNITY.KEY, Authorization: 'Bearer ' + COMMUNITY.KEY, 'Content-Type': att.type || 'application/octet-stream', 'x-upsert': 'false' }, body: att });
+          if (!up.ok) {
+            let detail = ''; try { detail = await up.text(); } catch (e) { }
+            throw new Error((up.status === 404 || /bucket/i.test(detail)) ? 'Attachment storage isn\'t activated yet. Use “Share / save report file” and post it in Discord.' : 'Attachment upload failed (' + up.status + '). Try a smaller file or share the report file.');
+          }
+          attachUrl = COMMUNITY.URL + '/storage/v1/object/public/bug-attachments/' + path;
+          attachType = att.type || (att.kind === 'video' ? 'video/mp4' : 'image/jpeg');
         }
-        Diag.add('report', 'Bug report created', 'screenshot=' + (shot ? 'yes' : 'no'));
+        const row = {
+          description: desc.value.trim().slice(0, 1800),
+          app: CONFIG.APP_NAME,
+          version: CONFIG.VERSION_NAME,
+          platform: (navigator.userAgent || '').slice(0, 300),
+          attachment_url: attachUrl || null,
+          attachment_type: attachType || null,
+          report: {
+            appInfo: { app: CONFIG.APP_NAME, edition: CONFIG.EDITION, version: CONFIG.VERSION_NAME, versionCode: CONFIG.VERSION_CODE, language: (I18N && I18N.get ? I18N.get() : ''), screen: window.innerWidth + '×' + window.innerHeight + ' @' + (window.devicePixelRatio || 1), online: U.online() },
+            detailedLogs: logs.slice(0, 60000),
+          },
+        };
+        const res = await fetch(COMMUNITY.URL + '/rest/v1/bug_reports', { method: 'POST', headers: { apikey: COMMUNITY.KEY, Authorization: 'Bearer ' + COMMUNITY.KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+        if (!res.ok) {
+          let detail = ''; try { detail = await res.text(); } catch (e) { }
+          throw new Error((res.status === 404 || /42P01|PGRST205|schema cache|does not exist/i.test(detail)) ? 'Bug inbox isn\'t activated yet. Use “Share / save report file” and post it in Discord.' : 'Could not send report (' + res.status + '). Use “Share / save report file” instead.');
+        }
+        Diag.add('report', 'Bug report sent', 'attachment=' + (att ? att.kind : 'none'));
         sh.close();
-        const r = await U.shareFile(blob, name, 'MemiCut bug report');
-        if (r === 'failed') await U.download(blob, name);
-        UI.toast('Report ready — post it in our Discord server', { type: 'ok', ms: 3200, action: { label: 'Open Discord', fn: () => U.openLink(CONFIG.LINKS.discord) } });
-      } catch (e) { btn.disabled = false; btn.replaceChildren(ic('send', 'sm'), document.createTextNode('Create report')); err.textContent = e.message || 'Could not create report.'; err.classList.remove('hidden'); }
+        UI.toast('Bug report sent to MemiCut Bugs ✓', { type: 'ok', ms: 3200, action: { label: 'Open Discord', fn: () => U.openLink(CONFIG.LINKS.discord) } });
+      } catch (e) {
+        resetBtn();
+        err.textContent = (e && e.message && /fetch|network/i.test(e.message)) ? 'No connection. Use “Share / save report file” and post it in Discord when online.' : (e.message || 'Could not send report.');
+        err.classList.remove('hidden');
+      }
     };
   }
 

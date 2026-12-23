@@ -707,3 +707,11 @@ Interpretation — **Object tool = universal layer/object selection & management
 - `.github/workflows/build-apk.yml` pushed (commit `1304fd6`); dynamic version naming from `android/app/build.gradle`; release step attaches `dist/MemiMotion-*.apk`, `dist/MemiCut-Lite-*.apk`, `dist/SHA256SUMS.txt` on `v*` tags.
 - Manual `workflow_dispatch` run `51253555441` succeeded in 1m26s; artifacts `MemiMotion-v3.0.0.apk` (5,546,527 B), `MemiCut-Lite-v3.0.0.apk` (5,546,518 B), `SHA256SUMS.txt` downloaded and verified identical sizes to release APKs.
 - Repo About/description/homepage/topics updated. README hero + screenshot showcase added (`docs/screenshots/hero.jpg`, 8 Memi Motion + 4 MemiCut Lite webp screenshots); release notes updated with hero.
+
+### R4. Discord channels & webhook notifications (2026-12-23)
+- User created `MEMICUT` category with channels: `#memicut-updates`, `#memicut-website`, `#memicut-app`, `#memicut-bugs` in RD MANHWA RECAPS Discord server.
+- Implemented `tools/discord_notify.py` (payloads for updates / website / app / app-ci / website-ci; env-based webhook; missing secret => clean skip; redacts nothing since URLs never printed).
+- Updated `.github/workflows/build-apk.yml`: dynamic version env; reads release notes; notifies Updates, Website, App on `v*` tags; App CI post on workflow_dispatch. Added `.github/workflows/notify-website.yml` for pushes to main touching web app files.
+- Added `docs/discord-bugs-setup.sql`: creates `bug_reports`, private `app_private_config` webhook table, `bug-attachments` bucket (10 MB), `pg_net` trigger posting embeds to #memicut-bugs. Placeholder URL only in repo.
+- Updated in-app `openBugReport` (next.js): attach screenshot or screen recording (<=10 MB), primary "Send to MemiCut Bugs" (uploads attachment to `bug-attachments`, inserts `bug_reports`), secondary "Share / save report file instead"; graceful fallback error when SQL not yet run. Web build synced.
+- Pending from user: create 4 Discord webhooks, provide/set 3 GitHub Actions secrets, run SQL in Supabase with bugs webhook URL.
