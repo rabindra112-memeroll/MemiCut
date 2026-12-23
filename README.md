@@ -24,7 +24,7 @@
 | **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | Light editor for older / low-RAM phones: **Simple + Pro-lite** only (no Motion mode), bundled light effects, basic Photo Editor, light packs only. |
 | **Memi Motion** | [`index.html`](https://rabindra112-memeroll.github.io/MemiCut/) | Full Alight Motion-style editor: **Simple + Pro + Motion**, Motion Lab, up to 16 effects per layer, XML/CC library + Alight Motion XML importer, all downloadable Alight Motion & CapCut-style packs, advanced Photo Editor and AI Thumbnail Maker. |
 
-Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (v3.0.0 built locally and verified; the included Actions workflow template enables automatic builds on future tags) and are compatible with Obtainium / direct download.
+Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (built automatically by GitHub Actions) and are compatible with Obtainium / direct download.
 
 <a id="screenshots"></a>
 ## 📸 Screenshots
@@ -114,8 +114,9 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 ### Android APK phase
 - Source in [`android/`](android): Android 10+ WebView wrapper with JavaScript bridge (`MemiCutAndroid`), MediaStore saving to `Movies/MemiCut` and `Pictures/MemiCut`, Android share sheet, document picker, mic permission for voiceover, keep-awake + foreground service (`ExportService`) for background export, hardware acceleration, back button → WebView history, external links open browser, **share-to-edit** (`Share → Memi Motion / MemiCut Lite` or Open with) for videos & photos up to 12 MB through the bridge.
 - Two flavors: `motion` (`com.memimotion.app`, Memi Motion) and `lite` (`com.memicut.lite`, MemiCut Lite), R8 minify + resource shrink.
-- GitHub Actions workflow template [`android/build-apk.workflow.yml`](android/build-apk.workflow.yml): builds both web apps → copies flavor assets → builds both APKs → uploads artifacts → attaches to GitHub Release on `v*` tags. **To enable CI**, an account with `workflow` scope (or the GitHub web UI) must move this file to `.github/workflows/build-apk.yml` — the current automation token only had `repo/gist/read:org` scope. v3.0.0 APKs were built and attached locally with the same Gradle steps.
+- GitHub Actions workflow [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) (copy kept at [`android/build-apk.workflow.yml`](android/build-apk.workflow.yml)): builds both web apps → copies flavor assets → sets up JDK 17 + Gradle 8.9 → builds both R8-minified APKs → verifies & uploads artifacts. On `v*` tags it attaches `MemiMotion-vX.Y.Z.apk`, `MemiCut-Lite-vX.Y.Z.apk` and `SHA256SUMS.txt` to a stable GitHub Release. It can also be run manually from the **Actions** tab (`workflow_dispatch`). Version names are read dynamically from `android/app/build.gradle`.
 - Release APKs are debug-keystore-signed for sideloading. For store publishing, replace signing config with your own keystore secrets.
+- CI verified: manual `workflow_dispatch` run [51253555441](https://github.com/rabindra112-memeroll/MemiCut/actions/runs/51253555441) built both APKs successfully (~1m 26s), producing the same 5.3 MB artifacts.
 
 ## 📱 Install / try
 

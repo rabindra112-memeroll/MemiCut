@@ -701,3 +701,9 @@ Interpretation — **Object tool = universal layer/object selection & management
   - Both R8 minified, single flavor asset via `src/<flavor>/assets`, debug-keystore signed.
 - GitHub Release v3.0.0 published (stable, latest) with both APKs + SHA256SUMS.txt; tag moved to final commit `8725420`.
 - `.github/workflows/build-apk.yml` could not be pushed with the current gh token (OAuth scopes: gist, read:org, repo — missing `workflow`). Workflow template committed at `android/build-apk.workflow.yml`; enable CI by copying to `.github/workflows/build-apk.yml` via GitHub web UI or after `gh auth refresh -s workflow`.
+
+### R3. CI workflow enabled & verified (2026-12-23)
+- User approved `gh auth refresh -s workflow` device login. Token scopes now include `workflow`.
+- `.github/workflows/build-apk.yml` pushed (commit `1304fd6`); dynamic version naming from `android/app/build.gradle`; release step attaches `dist/MemiMotion-*.apk`, `dist/MemiCut-Lite-*.apk`, `dist/SHA256SUMS.txt` on `v*` tags.
+- Manual `workflow_dispatch` run `51253555441` succeeded in 1m26s; artifacts `MemiMotion-v3.0.0.apk` (5,546,527 B), `MemiCut-Lite-v3.0.0.apk` (5,546,518 B), `SHA256SUMS.txt` downloaded and verified identical sizes to release APKs.
+- Repo About/description/homepage/topics updated. README hero + screenshot showcase added (`docs/screenshots/hero.jpg`, 8 Memi Motion + 4 MemiCut Lite webp screenshots); release notes updated with hero.
