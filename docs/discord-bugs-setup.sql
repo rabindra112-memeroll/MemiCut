@@ -39,6 +39,11 @@ create table if not exists public.bug_reports (
 create index if not exists bug_reports_created_idx on public.bug_reports (created_at desc);
 alter table public.bug_reports enable row level security;
 
+-- Table privileges (RLS policies below decide which rows are allowed)
+grant usage on schema public to anon, authenticated;
+grant insert on public.bug_reports to anon, authenticated;
+grant select, update, delete on public.bug_reports to authenticated;
+
 drop policy if exists "bug_reports_insert_public" on public.bug_reports;
 create policy "bug_reports_insert_public" on public.bug_reports
   for insert to anon, authenticated
@@ -72,7 +77,7 @@ revoke all on public.app_private_config from anon, authenticated;
 
 insert into public.app_private_config (id, bug_webhook)
 values (1, '')
-on conflict (id) do update set bug_webhook = excluded.bug_webhook;
+on conflict (id) do nothing;
 
 -- 3) Attachment storage bucket ------------------------------------------------
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
