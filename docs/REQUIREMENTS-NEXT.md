@@ -804,3 +804,8 @@ Interpretation — **Object tool = universal layer/object selection & management
 ### R18. v3.6.0 released & verified (2026-12-23)
 - Tag `v3.6.0` workflow run 51313018749 success; assets `MemiCut-Lite-v3.6.0.apk` (1.13 MB), `MemiMotion-v3.6.0.apk` (5.56 MB), `SHA256SUMS.txt`; cert unchanged (`5469bf10…`).
 - Embedded version 3.6.0 / code 11; live Pages updated (Recap Studio present). Discord updates/website/app 204; Telegram channel/group 200; release notes updated.
+
+### R19. Telegram/Discord website update message cleanup (2026-12-23)
+- User reported Telegram channel showing a "commit" option/link on website updates (and "Leave a comment" buttons).
+- Removed git commit hash/actor/"commit" link and raw SHA from Telegram `website-ci` and Discord `website-ci` messages (tools/telegram_notify.py, tools/discord_notify.py); cleaned notify-website workflow (dropped COMMIT_URL env). Website updates now show user-friendly title + reload note + web links only.
+- "Leave a comment" on channel posts comes from Telegram's linked Discussion group (MemiCut Community) — channel owner can unlink it in Telegram Channel Settings → Discussion if comments are not wanted; group can remain separate.

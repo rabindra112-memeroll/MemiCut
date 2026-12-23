@@ -183,21 +183,18 @@ def payload(kind):
         }
 
     if kind == "website-ci":
-        msg = env("COMMIT_MESSAGE", "Website source updated").split("\n")[0]
-        sha = env("GITHUB_SHA", "")[:7]
-        actor = env("GITHUB_ACTOR", "maintainer")
-        link = env("COMMIT_URL", f"{BASE}/commit/{env('GITHUB_SHA', '')}")
+        msg = env("COMMIT_MESSAGE", "Website source updated").split("\n")[0].strip()
+        title = "Website content refreshed" if msg.lower().startswith("docs:") else short(msg, 180)
         return {
             "username": "MemiCut Website",
             "allowed_mentions": {"parse": []},
             "embeds": [embed(
-                "🌐 Website source updated",
-                f"**{short(msg, 180)}**\n`{sha}` by {actor}",
+                "🌐 MemiCut website updated",
+                f"**{title}**\nPWA already installed? Reload once to get the update.",
                 0x22D3EE,
                 fields=[
                     {"name": "Memi Motion", "value": WEB_FULL, "inline": True},
                     {"name": "MemiCut Lite", "value": WEB_LITE, "inline": True},
-                    {"name": "Commit", "value": f"[{sha}]({link})", "inline": False},
                 ],
                 url=WEB_FULL,
                 footer="MemiCut website · auto-notify on main",

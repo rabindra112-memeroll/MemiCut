@@ -117,18 +117,15 @@ def message(kind):
         return "\n".join(lines)[:4090]
 
     if kind == "website-ci":
-        msg = env("COMMIT_MESSAGE", "Website source updated").split("\n")[0]
-        sha = env("GITHUB_SHA", "")[:7]
-        actor = env("GITHUB_ACTOR", "maintainer")
-        link = env("COMMIT_URL", f"{BASE}/commit/{env('GITHUB_SHA', '')}")
+        msg = env("COMMIT_MESSAGE", "Website source updated").split("\n")[0].strip()
+        title = "Website content refreshed" if msg.lower().startswith("docs:") else short(msg, 180)
         return "\n".join([
             "🌐 <b>MemiCut website updated</b>",
             "",
-            f"<b>{esc(short(msg, 180))}</b>",
-            f"<code>{esc(sha)}</code> by {esc(actor)} · <a href=\"{esc(link)}\">commit</a>",
+            f"<b>{esc(title)}</b>",
             "",
-            f"👉 <a href=\"{WEB_FULL}\">Memi Motion</a> · <a href=\"{WEB_LITE}\">MemiCut Lite</a>",
             "PWA already installed? Reload once to get the update.",
+            f"👉 <a href=\"{WEB_FULL}\">Memi Motion</a> · <a href=\"{WEB_LITE}\">MemiCut Lite</a>",
         ])[:4090]
 
     if kind == "app-ci":
