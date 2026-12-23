@@ -321,7 +321,7 @@ const NextFeatures = (() => {
       const left = Diag.timeLeft();
       U.append(body, [
         h('div', { class: 'col', style: 'align-items:center;padding:22px 16px 10px;gap:8px;text-align:center' }, logo(88, '#0D1420'),
-          h('div', { class: 'wordmark', style: 'font-size:26px', html: CONFIG.IS_LITE ? 'Memi<b>Cut</b> <span class="badge accent">Lite</span>' : 'Memi <b>Motion</b>' }),
+          h('div', { class: 'wordmark', style: 'font-size:26px', html: CONFIG.IS_LITE ? 'Memi<b>Cut</b> <span class="badge accent">Lite</span>' : 'Memi&nbsp;<b>Motion</b>' }),
           h('div', { class: 'muted', text: CONFIG.APP_TAGLINE }),
           h('span', { class: 'badge dim' }, 'Version ' + CONFIG.VERSION_NAME + ' (' + CONFIG.VERSION_CODE + ')')),
         h('div', { class: 'group-h', text: 'Community' }),

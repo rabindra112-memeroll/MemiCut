@@ -734,3 +734,11 @@ Interpretation — **Object tool = universal layer/object selection & management
 - GitHub secrets set: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHANNEL_ID=@MemiCutUpdates`, `TELEGRAM_GROUP_ID=-1005694580103`; var `TELEGRAM_CHANNEL_LINK`. Direct test posts: channel updates 200, group group-release 200. Website workflow test: Discord website-ci 204 + Telegram website-ci 200.
 - App About → Community / Settings → Community now includes Telegram channel + community group links (web live commit 6af6ecc).
 - v3.0.1 released via tag push: workflow 51287639037 success; APK assets MemiMotion-v3.0.1.apk & MemiCut-Lite-v3.0.1.apk (5.3 MB); CI signing cert SHA-256 `5469bf10…` matches v3.0.0 (update-compatible); Discord updates/website/app all 204; Telegram updates + group-release both 200. Release notes updated with changelog.
+
+### R8. v3.1.0 Minimal Studio UI refresh (2026-12-23)
+- Tester feedback addressed: new calm graphite + single cobalt palette (replaced neon/purple gradients, glows, shadows); flat surfaces; quieter typography with uppercase section labels.
+- Home simplified: primary 6 tiles (Templates, Photo Editor, AI Thumbnail, XML/CC, Effect Store, Smart Cut) + More tools sheet (Quick Styles, Export Queue, Collage, Import, Idea Finder, Auto Captions, BG Remover, Upscaler, Community, Updates); Recent projects + Templates moved up; edition row reduced to one muted tagline.
+- Editor toolbar overridden in v3.js (`installCompactToolbar`): no-selection [Add, Media, Overlay, Text, Canvas, More]; media [Done, Effects, Filters, Adjust, Crop, Mask, Animation, Object, More]; text [Done, Edit, Font, Style, (Caption), Animation, Object, More]; audio [Done, Speed, Volume, Clean up, Beats, More]; More sheet exposes Move, Object, Split, Duplicate, Replace, Opacity, Enhance, Change BG, Keyframes, Blending, Border, In/Out, Order (sheet), Text anim, Text behind, Unlink audio, Motion Lab, Mute/Hide/Lock/Delete.
+- Photo Editor toolbar compact: Crop, Adjust, Filters, Effects, Text, BG, Enhance + More (Stickers, Collage, Canvas sizes + Retouch/Eraser/AI Edit in Full).
+- Restored openReportFlow + reports screen accidentally removed during home block replacement; verified home/editor/photo flows + all More tools with no console errors. Screenshots/hero recaptured with new UI.
+- Version bumped to 3.1.0 (versionCode 6); release via tag v3.1.0.

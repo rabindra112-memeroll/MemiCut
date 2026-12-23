@@ -57,7 +57,15 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.0.0 / v3.0.1
+## ✨ What's new in v3.1.0
+
+**v3.1.0 — Minimal Studio UI refresh (from tester feedback):**
+- Calmer **graphite + single cobalt** visual system: removed neon/purple gradients, glows and heavy shadows; flat surfaces, quieter typography, uppercase section labels.
+- **Home simplified**: 6 primary tools + a **More tools** sheet (Quick Styles, Export Queue, Collage, Import, Idea Finder, Auto Captions, BG Remover, Upscaler, Community, Updates); Recent projects & Templates come first.
+- **Editor toolbar decluttered**: from 20+ buttons to daily tools only (Done, Effects, Filters, Adjust, Crop, Mask, Animation, Object, More). Move, Keyframes, Blending, Border, In/Out, Order, Enhance, Change BG, Unlink audio, Motion Lab and Delete live in **More**.
+- **Photo Editor toolbar simplified**: Crop, Adjust, Filters, Effects, Text, BG, Enhance + More (Stickers, Collage, Canvas sizes; Retouch, Eraser, AI Edit in Memi Motion).
+- Screenshots & hero refreshed with the new UI.
+- Includes v3.0.1 fixes: selection-box glitch fix, Telegram channel/community links in About & Settings, Telegram bot notifications, stable update-compatible signing.
 
 **v3.0.1 (maintenance + Telegram):**
 - **Fixed editor selection-box glitch** — `.sel-box` is now anchored to the stage top-left, so handles stay on the selected clip and hide while playing.
@@ -132,7 +140,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.0.1.apk` and `MemiCut-Lite-v3.0.1.apk` (built by Actions).
+  - Latest stable release: `MemiMotion-v3.1.0.apk` and `MemiCut-Lite-v3.1.0.apk` (built by Actions).
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.

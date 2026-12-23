@@ -256,14 +256,14 @@ const V3 = (() => {
     .fxtile.locked{opacity:.72}.fxtile .fx-lk{position:absolute;right:6px;top:6px;font-size:9px;font-weight:700;padding:2px 5px;border-radius:6px;background:var(--primary);color:#fff;letter-spacing:.02em}
     .fxtile{position:relative}
     .pack-card{padding:14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);display:flex;gap:12px;align-items:flex-start}
-    .pack-card .p-ic{width:44px;height:44px;border-radius:13px;background:var(--primary-tint);color:var(--secondary);display:flex;align-items:center;justify-content:center;flex:none}
+    .pack-card .p-ic{width:42px;height:42px;border-radius:12px;background:var(--surface-2);color:var(--secondary);display:flex;align-items:center;justify-content:center;flex:none}
     .pack-card .p-t{font-weight:700;font-size:15px}.pack-card .p-s{color:var(--muted);font-size:12px;line-height:17px;margin-top:3px}
     .pack-card .p-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;align-items:center}
     .pack-card .p-act{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
     .cc-card{padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:var(--surface);display:flex;gap:12px;align-items:center}
-    .cc-card .cc-art{width:64px;height:64px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0B1A33,#111C33);color:var(--secondary);border:1px solid var(--border)}
-    .v3-hero{margin:8px 16px 4px;padding:16px;border-radius:18px;background:linear-gradient(135deg,rgba(37,99,235,.32),rgba(34,211,238,.08));border:1px solid rgba(59,130,246,.35);display:flex;gap:12px;align-items:center}
-    .v3-hero .ic-wrap{width:44px;height:44px;border-radius:14px;background:rgba(5,7,12,.55);color:var(--secondary);display:flex;align-items:center;justify-content:center;flex:none}
+    .cc-card .cc-art{width:56px;height:56px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--secondary);border:1px solid var(--border)}
+    .v3-hero{margin:8px 16px 4px;padding:14px 16px;border-radius:14px;background:var(--surface);border:1px solid var(--border);display:flex;gap:12px;align-items:center}
+    .v3-hero .ic-wrap{width:42px;height:42px;border-radius:12px;background:var(--surface-2);color:var(--secondary);display:flex;align-items:center;justify-content:center;flex:none}
     .v3-hero h3{margin:0;font-size:16px}.v3-hero p{margin:3px 0 0;font-size:12px;line-height:17px;color:var(--muted)}
     .v3-grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:8px 16px}
     .v3-swatches{display:flex;gap:8px;flex-wrap:wrap}
@@ -1261,7 +1261,7 @@ const V3 = (() => {
     const fav = h('button', { class: 'ibtn sm' + (isFav('cc', cc.id) ? ' on' : ''), 'aria-label': 'Favorite CC', onclick: (e) => { e.stopPropagation(); toggleFav('cc', cc.id); fav.classList.toggle('on', isFav('cc', cc.id)); } }, ic('star', 'sm'));
     const exportBtn = h('button', { class: 'ibtn sm', 'aria-label': 'Export CC as XML', onclick: (e) => { e.stopPropagation(); exportCCFile(cc); } }, ic('share', 'sm'));
     const delBtn = !cc.builtin && cc.id ? h('button', { class: 'ibtn sm', 'aria-label': 'Delete CC', onclick: async (e) => { e.stopPropagation(); if (await UI.confirm('Delete CC?', '“' + cc.name + '” will be removed from My CC.', 'Delete', true)) { await removeCC(cc.id); onChanged && onChanged(); } } }, ic('trash', 'sm')) : null;
-    const art = h('div', { class: 'cc-art', style: 'background:linear-gradient(135deg,' + (cc.ratio === '1:1' ? '#132A4A,#0B1220' : cc.ratio === '16:9' ? '#0D2A3B,#111827' : '#1A1440,#0B1220') + ')' }, ic(cc.builtin ? 'sparkles' : 'layers', 'sm'));
+    const art = h('div', { class: 'cc-art' }, ic(cc.builtin ? 'sparkles' : 'layers', 'sm'));
     const card = h('div', { class: 'cc-card' },
       art,
       h('div', { class: 'grow', style: 'min-width:0' },
@@ -2360,10 +2360,16 @@ const V3 = (() => {
     }
     function renderTools() {
       if (!toolsEl) return;
-      const tools = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ['stickers', 'Stickers', 'smile'], ['bg', 'BG', 'wand'], ['enhance', 'Enhance', 'zap'], ['collage', 'Collage', 'layout'], ['templates', 'Sizes', 'phone']];
-      if (!LITE) tools.push(['retouch', 'Retouch', 'brush'], ['erase', 'Eraser', 'eraser'], ['ai', 'AI Edit', 'sparkles']);
+      const primary = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ['bg', 'BG', 'wand'], ['enhance', 'Enhance', 'zap']];
+      const extra = [['stickers', 'Stickers', 'smile'], ['collage', 'Collage', 'layout'], ['templates', 'Canvas sizes', 'phone']];
+      if (!LITE) extra.push(['retouch', 'Retouch', 'brush'], ['erase', 'Eraser', 'eraser'], ['ai', 'AI Edit', 'sparkles']);
       toolsEl.innerHTML = '';
-      tools.forEach(([id, name, icon]) => toolsEl.appendChild(h('button', { class: 'photo-tool' + (tool === id ? ' on' : ''), onclick: () => { tool = id; if (id !== 'erase') brush.active = false; renderTools(); renderControls(); } }, ic(icon, 'sm'), h('span', { text: name }))));
+      primary.forEach(([id, name, icon]) => toolsEl.appendChild(h('button', { class: 'photo-tool' + (tool === id ? ' on' : ''), onclick: () => { tool = id; if (id !== 'erase') brush.active = false; renderTools(); renderControls(); } }, ic(icon, 'sm'), h('span', { text: name }))));
+      toolsEl.appendChild(h('button', { class: 'photo-tool' + (extra.some(x => x[0] === tool) ? ' on' : ''), onclick: () => {
+        const grid = h('div', { class: 'more-sheet-grid' });
+        extra.forEach(([id, name, icon]) => grid.appendChild(h('button', { class: 'more-sheet-btn' + (tool === id ? ' on' : ''), onclick: () => { sh.close(); tool = id; if (id !== 'erase') brush.active = false; renderTools(); renderControls(); } }, ic(icon, 'sm'), h('span', { text: name }))));
+        const sh = UI.sheet({ title: 'More photo tools', body: h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 't-cap muted', text: 'Stickers, collage, canvas sizes' + (LITE ? '' : ', retouch, eraser and AI edits') + '.' }), grid) });
+      } }, ic('moreh', 'sm'), h('span', { text: 'More' })));
     }
     function imgSize() { const d = photoDims(); return { w: d.w, h: d.h }; }
     function setAdjust(key, v) { p.adjust[key] = v / 100; markDirty(); }
@@ -2806,7 +2812,7 @@ const V3 = (() => {
   };
   Nav.register('legal', (params = {}) => {
     const doc = LEGAL_DOCS[params.doc] || LEGAL_DOCS.guidelines;
-    const brandHtml = LITE ? 'Memi<b>Cut</b> <span class="badge accent">Lite</span>' : 'Memi <b>Motion</b>';
+    const brandHtml = LITE ? 'Memi<b>Cut</b> <span class="badge accent">Lite</span>' : 'Memi&nbsp;<b>Motion</b>';
     const body = h('div', { class: 'scroll' }, h('div', { class: 'pad', style: 'padding-top:12px' }, h('div', { class: 'wordmark', style: 'font-size:22px;margin-bottom:12px', html: brandHtml }), h('div', { class: 'card', style: 'padding:16px;margin:0' }, h('h2', { style: 'margin:0 0 10px;font-size:18px', text: doc.title }), h('p', { class: 'legal-p', text: doc.body })), h('div', { class: 't-cap muted', style: 'padding:12px 2px', text: 'Last updated: December 2026 · Applies to MemiCut Lite and Memi Motion.' })));
     const el = h('div', null, UI.topbar(doc.title, { right: h('button', { class: 'ibtn', 'aria-label': 'Copy', onclick: async () => { try { await AIScreens.copyText(doc.title + '\n\n' + doc.body); UI.toast('Copied', { type: 'ok', ms: 1000 }); } catch (e) { } } }, ic('copy')) }), body);
     return { el };
@@ -2815,62 +2821,64 @@ const V3 = (() => {
   /* =================================================================
      HOME — brand-aware launcher with all v3 tools
      ================================================================= */
+  function openMoreToolsHub() {
+    const tiles = [
+      ['sparkles', 'Quick Styles', () => Nav.go('quickstyle')],
+      ['export', 'Export Queue', () => Nav.go('exportqueue')],
+      ['layout', 'Collage Maker', () => openCollageBuilder()],
+      ['fileimp', 'Import .crea', () => Shell.importCrea()],
+      ['bulb', 'Idea Finder', () => Nav.go('idea')],
+      ['captions', 'Auto Captions', () => AIScreens.captionsFromHub()],
+      ['wand', 'BG Remover', () => Nav.go('bgremove')],
+      ['upscale', 'Upscaler', () => Nav.go('upscale')],
+      ['globe', 'Community', () => Nav.go('community')],
+      ['refresh', 'Updates', () => Nav.go('updates')],
+    ];
+    const grid = h('div', { class: 'more-sheet-grid' });
+    tiles.forEach(([icon, label, fn]) => grid.appendChild(h('button', { class: 'more-sheet-btn', onclick: () => { sh.close(); setTimeout(fn, 80); } }, ic(icon, 'sm'), h('span', { text: label }))));
+    const sh = UI.sheet({ title: 'More tools', body: h('div', { class: 'col', style: 'gap:6px' }, h('div', { class: 't-cap muted', text: 'Secondary tools, kept out of the Home screen so it stays clean.' }), grid) });
+  }
+
   Nav.register('home', () => {
     const scroll = h('div', { class: 'scroll' });
-    const brandHtml = LITE ? 'Memi<b>Cut</b> <span class="badge accent" style="vertical-align:middle;margin-left:4px">Lite</span>' : 'Memi <b>Motion</b>';
+    const brandHtml = LITE ? 'Memi<b>Cut</b> <span class="badge" style="vertical-align:middle;margin-left:6px">Lite</span>' : 'Memi&nbsp;<b>Motion</b>';
     const el = h('div', null,
       h('div', { class: 'topbar' },
-        h('div', { class: 'brand' }, logo(32), h('div', { class: 'wordmark', html: brandHtml })),
+        h('div', { class: 'brand' }, logo(30), h('div', { class: 'wordmark', html: brandHtml })),
         h('button', { class: 'ibtn', 'aria-label': 'Settings', onclick: () => Nav.go('settings') }, ic('settings'))),
       scroll, Shell.bottomNav('home'));
     const banners = h('div');
     const recent = h('div');
     const bubbles = h('div', { class: 'bubbles' });
     const tile = (icon, label, fn, hl) => h('button', { class: 'qtile' + (hl ? ' hl' : ''), onclick: fn }, h('div', { class: 'q-ic' }, ic(icon)), h('div', { class: 'q-t', text: label }));
-    const quick = () => [
-      tile('layout', 'Templates', () => Nav.tab('templates')),
-      tile('brush', 'Photo Editor', () => Nav.go('photo'), true),
-      tile('sparkles', 'AI Thumbnail', () => Nav.go('thumb'), true),
-      tile('layers', 'XML / CC', () => Nav.go('cc'), true),
-      tile('download', 'Effect Store', () => Nav.go('packs')),
-      tile('scissors', 'Smart Cut', () => Nav.go('scenecut')),
-      tile('zap', 'Quick Styles', () => Nav.go('quickstyle')),
-      tile('export', 'Export Queue', () => Nav.go('exportqueue')),
-      tile('fileimp', 'Import .crea', () => Shell.importCrea()),
-      tile('image', 'Collage', () => openCollageBuilder()),
-    ];
-    const quickAi = () => [
-      tile('bulb', 'Idea Finder', () => Nav.go('idea')),
-      tile('captions', 'Auto Captions', () => AIScreens.captionsFromHub()),
-      tile('wand', 'BG Remover', () => Nav.go('bgremove')),
-      tile('upscale', 'Upscaler', () => Nav.go('upscale')),
-    ];
     U.append(scroll, [
       banners,
-      LITE
-        ? h('div', { class: 'row', style: 'padding:8px 16px 0;gap:6px;flex-wrap:wrap' }, h('span', { class: 'badge accent' }, 'MemiCut Lite · fast & light'), h('span', { class: 't-cap muted', text: 'Simple + Pro-lite · no heavy packs' }))
-        : h('div', { class: 'row', style: 'padding:8px 16px 0;gap:6px;flex-wrap:wrap' }, h('span', { class: 'badge accent' }, 'Memi Motion · full power'), h('span', { class: 't-cap muted', text: 'Simple + Pro + Motion · XML/CC · all packs' })),
-      h('button', { class: 'create-card', style: 'margin-top:8px', onclick: () => Shell.newProjectSheet() }, h('span', { class: 'plus' }, ic('plus')), 'New Video Project'),
-      h('div', { class: 'section-h' }, h('h2', { text: 'Create & Edit' })),
-      h('div', { class: 'quick' }, quick()),
-      h('div', { class: 'section-h' }, h('h2', { text: 'AI tools' })),
-      h('div', { class: 'quick' }, quickAi()),
-      h('div', { class: 'section-h' }, h('h2', { text: 'Trending templates' }), h('button', { class: 'link', onclick: () => Nav.tab('templates') }, 'See all')),
-      bubbles,
+      h('div', { class: 'home-sub', text: LITE ? 'Light offline video + photo studio' : 'Offline video + photo studio · XML/CC · AI tools' }),
+      h('button', { class: 'create-card', style: 'margin-top:8px;margin-bottom:10px', onclick: () => Shell.newProjectSheet() }, h('span', { class: 'plus' }, ic('plus')), 'New Video Project'),
+      h('div', { class: 'quick' },
+        tile('layout', 'Templates', () => Nav.tab('templates')),
+        tile('brush', 'Photo Editor', () => Nav.go('photo'), true),
+        tile('sparkles', 'AI Thumbnail', () => Nav.go('thumb'), true),
+        tile('layers', 'XML / CC', () => Nav.go('cc'), true),
+        tile('download', 'Effect Store', () => Nav.go('packs')),
+        tile('scissors', 'Smart Cut', () => Nav.go('scenecut'))),
+      h('button', { class: 'home-more-row', onclick: openMoreToolsHub }, h('span', { class: 'hm-l' }, ic('moreh', 'sm'), 'More tools'), ic('chevr', 'sm')),
       h('div', { class: 'section-h' }, h('h2', { text: 'Recent projects' }), h('button', { class: 'link', onclick: () => Nav.tab('projects') }, 'See all')),
       recent,
-      h('div', { style: 'height:16px' }),
+      h('div', { class: 'section-h' }, h('h2', { text: 'Templates' }), h('button', { class: 'link', onclick: () => Nav.tab('templates') }, 'See all')),
+      bubbles,
+      h('div', { style: 'height:20px' }),
     ]);
     function renderBanners() {
       banners.innerHTML = '';
       if (DB.isMemory()) banners.appendChild(UI.banner('err', 'alert', 'Storage isn\'t available — projects won\'t be saved when the app closes.'));
-      if (!U.online()) banners.appendChild(UI.banner('warn', 'offline', 'You\'re offline. Editor, Photo Editor, CC/XML and installed packs still work; Community, Idea Finder and AI image generation need internet.'));
-      if (KV.get('lowRamAuto')) banners.appendChild(UI.banner('warn', 'zap', 'Low-RAM profile is ON: lighter preview & effects for smooth editing on this phone.'));
+      if (!U.online()) banners.appendChild(UI.banner('warn', 'offline', 'You\'re offline. Editor, Photo Editor, CC/XML and installed packs still work.'));
+      if (KV.get('lowRamAuto')) banners.appendChild(UI.banner('warn', 'zap', 'Low-RAM profile is ON: lighter preview for smooth editing on this phone.'));
     }
     async function renderRecent() {
-      const list = (await Projects.list()).slice(0, 5);
+      const list = (await Projects.list()).slice(0, 4);
       recent.innerHTML = '';
-      if (!list.length) { recent.appendChild(UI.empty('film', 'No projects yet. Make your first video — from a template or a blank project.', h('button', { class: 'btn primary', onclick: () => Shell.newProjectSheet() }, ic('plus'), 'New project'))); return; }
+      if (!list.length) { recent.appendChild(UI.empty('film', 'No projects yet. Start a new video project or pick a template.', h('button', { class: 'btn primary', onclick: () => Shell.newProjectSheet() }, ic('plus'), 'New project'))); return; }
       list.forEach(e => recent.appendChild(Shell.projectCard(e, { onChange: renderRecent })));
     }
     async function renderBubbles() {
@@ -2932,6 +2940,123 @@ const V3 = (() => {
     };
     return { el, mount: render };
   });
+
+  /* =================================================================
+     COMPACT EDITOR TOOLBAR — daily tools up front, the rest in "More"
+     ================================================================= */
+  (function installCompactToolbar() {
+    const E = Ed, P = Ed.P; if (!E || !P) return;
+    const TB = (icon, label, fn, o = {}) => h('button', { class: 'tbtn' + (o.cls ? ' ' + o.cls : '') + (o.on ? ' on' : ''), disabled: o.disabled, 'aria-label': label, onclick: (e) => fn(e.currentTarget) }, ic(icon), h('span', { text: label }));
+    function openOrderSheet(l) {
+      const p = E.p, arr = p.layers, isMain = p.main.includes(l);
+      if (isMain) { UI.toast('Main track clips reorder by dragging on the timeline.', { ms: 2200 }); return; }
+      const mv = (fn) => { E.edit(() => { const i = arr.indexOf(l); if (i < 0) return; arr.splice(i, 1); arr.splice(U.clamp(fn(i), 0, arr.length), 0, l); }, { structure: true }); };
+      const sh = UI.sheet({ title: 'Layer order', body: h('div', { class: 'card list' }) });
+      const item = (icon, label, fn) => h('button', { class: 'li', style: 'width:100%;text-align:left', onclick: () => { sh.close(); mv(fn); } }, h('div', { class: 'li-ic' }, ic(icon, 'sm')), h('div', { class: 'grow' }, h('div', { class: 'li-t', text: label })), ic('chevr', 'sm'));
+      sh.body.append(item('up', 'Bring to front', () => arr.length), item('chevu', 'Move forward', i => i + 1), item('chevd', 'Move backward', i => i - 1), item('down', 'Send to back', () => 0));
+    }
+    E.openMoreTools = function () {
+      const l = E.layer(), t = l && l.type, main = l && E.isMain(l), pro = E.isPro(), lk = l && l.locked;
+      const body = h('div', { class: 'col', style: 'gap:2px' });
+      const sh = UI.sheet({ title: l ? 'More · ' + (l.name || M.TYPE_NAMES[t] || 'Layer') : 'More tools', body });
+      const section = (title, items) => {
+        const arr = items.filter(Boolean); if (!arr.length) return;
+        body.appendChild(h('div', { class: 'more-sheet-h', text: title }));
+        const grid = h('div', { class: 'more-sheet-grid' });
+        arr.forEach(([icon, label, fn, o = {}]) => grid.appendChild(h('button', {
+          class: 'more-sheet-btn' + (o.on ? ' on' : '') + (o.danger ? ' danger' : ''), disabled: o.disabled,
+          onclick: () => { if (o.disabled) return; sh.close(); setTimeout(() => { try { fn(); } catch (e) { console.warn(e); UI.toast(e.message || 'Tool failed', { type: 'err' }); } }, 100); },
+        }, ic(icon, 'sm'), h('span', { text: label }))));
+        body.appendChild(grid);
+      };
+      if (!l || !M.isVisual(l)) {
+        if (t === 'audio') {
+          section('Audio', [
+            ['beat', 'Beats', () => P.beats(l.id)], ['replace', 'Replace', () => E.replaceMedia()],
+            ['dup', 'Duplicate', () => E.duplicateSel()], ['scissors', 'Split', () => E.splitSel()],
+            [l.muted ? 'volume' : 'mute', l.muted ? 'Unmute' : 'Mute', () => E.toggle('muted')],
+            ['trash', 'Delete', () => E.deleteSel(), { danger: true }],
+          ]);
+        } else {
+          section('Add & canvas', [
+            ['music', 'Audio', () => E.audioSheet()], ['beat', 'Beats', () => P.beats()], ['flag', 'Markers', () => P.markers()],
+            ['phone', 'Safe zone', () => P.safeZone(), { on: E.p && E.p.safeZone !== 'none' }],
+            ['grid', 'Grid', () => { E.grid = !E.grid; E.updateOverlays(); E.renderToolbar(); }, { on: E.grid }],
+            ['ratio', 'Canvas', () => P.canvas()],
+          ]);
+          section('Studio', [
+            ['layers', 'XML / CC', () => ccSheet()], ['image', 'Cover', () => openCoverPicker()],
+            ['sparkles', 'Quick Style', () => Nav.go('quickstyle')], ['scissors', 'Smart Cut', () => Nav.go('scenecut')],
+            ['brush', 'Photo Editor', () => Nav.go('photo')], ['music', 'Sounds', () => E.sfxSheet()],
+          ]);
+          section('Layers', [
+            pro ? ['shapes', 'Shape', () => E.addShape()] : null, pro ? ['square', 'Solid', () => E.addSolid()] : null,
+            pro ? ['slot', 'Slot', () => E.addSlot()] : null,
+          ]);
+        }
+        return;
+      }
+      const dis = { disabled: lk };
+      section('Layer', [
+        ['move', 'Move', () => P.transform(), dis], ['layers', 'Object', () => openObjectPanel(), {}],
+        ['scissors', 'Split', () => E.splitSel(), dis], ['dup', 'Duplicate', () => E.duplicateSel(), dis],
+        (t === 'video' || t === 'image' || t === 'audio') ? ['replace', 'Replace', () => E.replaceMedia(), dis] : null,
+      ]);
+      section('Style', [
+        ['opacity', 'Opacity', () => P.opacity(), dis], ['zap', 'Enhance', () => openEnhance(), dis],
+        (t === 'video' || t === 'image' || t === 'placeholder') ? ['brush', 'Change BG', () => openChangeBg(), dis] : null,
+        pro ? ['diamond', 'Keyframes', () => P.keyframes(), dis] : null,
+        pro ? ['layers', 'Blending', () => P.blend(), dis] : null,
+        pro ? ['border', 'Border', () => P.border(), dis] : null,
+        (!main && pro) ? ['blend', 'In / Out', () => P.inout(), dis] : null,
+        (!main && pro) ? ['up', 'Order', () => openOrderSheet(l), dis] : null,
+        (t === 'text' || t === 'caption') ? ['text', 'Text anim', () => P.textAnim(), dis] : null,
+        (t === 'text' || t === 'caption') ? ['layers', 'Text behind', () => textBehind(), dis] : null,
+        t === 'video' ? ['link', l.muted ? 'Link audio' : 'Unlink audio', () => unlinkAudio(l), dis] : null,
+      ]);
+      if (E.isMotion() && M.isVisual(l)) section('Motion', [['zap', 'Motion Lab', () => P.motionLab(), dis]]);
+      section('More actions', [
+        t === 'video' || t === 'audio' ? [l.muted ? 'volume' : 'mute', l.muted ? 'Unmute' : 'Mute', () => E.toggle('muted'), dis] : null,
+        pro ? [l.hidden ? 'eyeoff' : 'eye', l.hidden ? 'Show' : 'Hide', () => E.toggle('hidden')] : null,
+        pro ? [l.locked ? 'unlock' : 'lock', l.locked ? 'Unlock' : 'Lock', () => E.toggle('locked')] : null,
+        ['trash', 'Delete', () => E.deleteSel(), { danger: true, disabled: lk }],
+      ]);
+    };
+    E.renderToolbar = function () {
+      const bar = E.tbar; if (!bar) return;
+      if (E.el) E.el.classList.toggle('has-sel', !!E.layer());
+      bar.innerHTML = '';
+      const l = E.layer(), pro = E.isPro();
+      const add = (icon, label, fn, o) => TB(icon, label, fn, o || {});
+      const moreBtn = TB('moreh', 'More', () => E.openMoreTools(), { cls: 'more' });
+      if (!l) {
+        U.append(bar, [
+          add('plus', 'Add', () => E.addSheet()), add('video', 'Media', () => E.addMedia(true)),
+          add('layers', 'Overlay', () => E.addMedia(false)), add('text', 'Text', () => E.addText()),
+          add('ratio', 'Canvas', () => P.canvas()), moreBtn,
+        ]);
+        return;
+      }
+      const t = l.type, main = E.isMain(l), lk = !!l.locked, dis = { disabled: lk };
+      const items = [add('check', 'Done', () => E.select(null))];
+      if (t === 'placeholder') items.push(add('upload', 'Fill slot', () => E.fillPlaceholder(), dis));
+      if (t === 'text' || t === 'caption') {
+        items.push(add('edit', 'Edit', () => P.textEdit(), dis), add('text', 'Font', () => P.font(), dis), add('palette', 'Style', () => P.textStyle(), dis));
+        if (t === 'caption') items.push(add('captions', 'Caption', () => P.captionStyle(), dis));
+        items.push(add('sparkles', 'Animation', () => openAnimations(), dis), add('layers', 'Object', () => openObjectPanel(), {}), moreBtn);
+      } else if (t === 'shape') {
+        items.push(add('shapes', 'Shape', () => P.shape(), dis), add('effects', 'Effects', () => P.effects(), dis), add('sparkles', 'Animation', () => openAnimations(), dis), add('move', 'Move', () => P.transform(), dis), add('layers', 'Object', () => openObjectPanel(), {}), moreBtn);
+      } else if (t === 'solid') {
+        items.push(add('bucket', 'Colour', () => P.solidColor(), dis), add('effects', 'Effects', () => P.effects(), dis), add('sparkles', 'Animation', () => openAnimations(), dis), add('move', 'Move', () => P.transform(), dis), add('layers', 'Object', () => openObjectPanel(), {}), moreBtn);
+      } else if (t === 'audio') {
+        items.push(add('speed', 'Speed', () => P.speed(), dis), add('volume', 'Volume', () => P.volume(), dis), add('brush', 'Clean up', () => openAudioCleanup(), dis), add('beat', 'Beats', () => P.beats(l.id), dis), moreBtn);
+      } else {
+        // video / image / placeholder
+        items.push(add('effects', 'Effects', () => P.effects(), dis), add('palette', 'Filters', () => P.filters(), dis), add('sliders', 'Adjust', () => P.adjust(), dis), add('fit', 'Crop', () => P.crop(), dis), add('layers', 'Mask', () => openMask(), dis), add('sparkles', 'Animation', () => openAnimations(), dis), add('copy', 'Object', () => openObjectPanel(), {}), moreBtn);
+      }
+      U.append(bar, items);
+    };
+  })();
 
   /* =================================================================
      SHARE-TO-EDIT (Android bridge calls V3.onSharedFile(json))
