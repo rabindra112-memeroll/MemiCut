@@ -742,3 +742,7 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Photo Editor toolbar compact: Crop, Adjust, Filters, Effects, Text, BG, Enhance + More (Stickers, Collage, Canvas sizes + Retouch/Eraser/AI Edit in Full).
 - Restored openReportFlow + reports screen accidentally removed during home block replacement; verified home/editor/photo flows + all More tools with no console errors. Screenshots/hero recaptured with new UI.
 - Version bumped to 3.1.0 (versionCode 6); release via tag v3.1.0.
+
+### R9. v3.1.0 verified (2026-12-23)
+- Web live updated (Pages); website notify workflow run posted to Discord website (204) + Telegram channel (200).
+- Tag v3.1.0 workflow run 51293823500 success: built both APKs signed with same cert SHA-256 `5469bf10…` (update-compatible); Discord updates/website/app all 204; Telegram channel updates + group-release both 200; release assets MemiMotion-v3.1.0.apk / MemiCut-Lite-v3.1.0.apk (5.3 MB) + SHA256SUMS; release notes updated with UI refresh changelog.
