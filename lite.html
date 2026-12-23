@@ -5480,7 +5480,7 @@ const Exporter = (() => {
       const c = l.color || {};
       if (c.bri || c.con || c.sat || c.exp || c.temp || c.tint || c.vib || c.sharp || c.filter || c.lut) return null;
       if (l.fit !== 'fill' || (l.crop && (l.crop.l || l.crop.t || l.crop.r || l.crop.b))) return null;
-      const meta = Media.cached(l.media); if (!meta) return null;
+      const meta = Media.cached(l.media); if (!meta || !meta.mp4) return null;
       if (Math.abs((meta.dur || 0) - l.srcDur) > 0.12) return null;
       const d = outDims(p, res);
       if (Math.abs((meta.w || 0) - d.w) > 2 || Math.abs((meta.h || 0) - d.h) > 2) return null;
@@ -14529,6 +14529,7 @@ const V3 = (() => {
       if (mode === 'editor' || mode === 'pickProject') {
         const ok = await ensureCCPacks(cc); if (!ok.ok) return;
         sh.close();
+        if (mode === 'editor' && !Ed.p) { await pickProjectAndApply(cc, addOv); return; }
         if (mode === 'editor') {
           const sel = Ed.layer(), isVis = sel && M.isVisual(sel);
           Ed.edit(() => {
@@ -14662,14 +14663,15 @@ const V3 = (() => {
     return card;
   }
   Nav.register('cc', () => {
-    let cat = 'all', query = '', mode = Ed.p ? 'editor' : 'pick';
+    let cat = 'all', query = '', mode = 'pick';
     const listEl = h('div', { class: 'col', style: 'gap:10px;padding:8px 16px 20px' });
+    const heroSub = h('p', { text: 'Pre-made CC looks + import Alight Motion XML. Open a project in the editor to apply directly.' });
     const search = h('input', { class: 'input', type: 'search', placeholder: 'Search CC / XML by name or effect…', 'aria-label': 'Search CC', oninput: U.debounce(() => { query = search.value.trim().toLowerCase(); render(); }, 120) });
     const el = h('div', null,
       h('div', { class: 'topbar' }, h('button', { class: 'ibtn', 'aria-label': 'Back', onclick: () => Nav.back() }, ic('back')), h('div', { class: 'title', text: 'CC / XML' }),
         h('button', { class: 'ibtn', 'aria-label': 'Import XML CC', title: 'Import XML (Alight Motion or MemiCut)', onclick: async () => { await runImportCCFlow(); render(); } }, ic('fileimp'))),
       h('div', { class: 'scroll' },
-        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('layers', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'CC & XML presets' }), h('p', { text: mode === 'editor' ? 'Tap Apply to use a CC on the selected layer or all main clips.' : 'Pre-made CC looks + import Alight Motion XML. Open a project in the editor to apply directly.' }))),
+        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('layers', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'CC & XML presets' }), heroSub)),
         h('div', { class: 'pad', style: 'display:flex;flex-direction:column;gap:8px;padding-bottom:4px' }, search,
           h('div', { class: 'row', style: 'flex-wrap:wrap' },
             h('button', { class: 'btn primary sm', onclick: () => runImportCCFlow().then(render) }, ic('upload', 'sm'), 'Import XML / CC'),
@@ -14694,7 +14696,7 @@ const V3 = (() => {
       listEl.appendChild(h('div', { class: 't-cap muted', style: 'text-align:center;padding:8px 0', text: 'Alight Motion XML import is best-effort: unsupported effects, paid plugins, custom fonts and media inside the XML are listed in the import report.' }));
     }
     CCUI.refresh = render;
-    return { el, mount() { mode = Ed.p ? 'editor' : 'pick'; render(); }, unmount() { if (CCUI.refresh === render) CCUI.refresh = null; } };
+    return { el, mount() { mode = Nav.stack.some(s => s.name === 'editor') ? 'editor' : 'pick'; heroSub.textContent = mode === 'editor' ? 'Tap Apply to use a CC on the selected layer or all main clips.' : 'Pre-made CC looks + import Alight Motion XML. Open a project in the editor to apply directly.'; render(); }, unmount() { if (CCUI.refresh === render) CCUI.refresh = null; } };
   });
 
   /* ---------- Export project/preset as own XML ---------- */

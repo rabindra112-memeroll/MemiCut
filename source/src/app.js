@@ -4470,7 +4470,7 @@ const Exporter = (() => {
       const c = l.color || {};
       if (c.bri || c.con || c.sat || c.exp || c.temp || c.tint || c.vib || c.sharp || c.filter || c.lut) return null;
       if (l.fit !== 'fill' || (l.crop && (l.crop.l || l.crop.t || l.crop.r || l.crop.b))) return null;
-      const meta = Media.cached(l.media); if (!meta) return null;
+      const meta = Media.cached(l.media); if (!meta || !meta.mp4) return null;
       if (Math.abs((meta.dur || 0) - l.srcDur) > 0.12) return null;
       const d = outDims(p, res);
       if (Math.abs((meta.w || 0) - d.w) > 2 || Math.abs((meta.h || 0) - d.h) > 2) return null;
