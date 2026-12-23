@@ -766,3 +766,8 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Update safety: app update keeps Android app data (same package/signature, no uninstall); boot detects version change via `lastVersion`, calls `Projects.safetyCheck(prevVer)` which normalizes every project, repairs missing/stale index entries, creates rolling backups for every project (keep 5), never deletes projects/media. `Projects.list()` self-heals missing indexes from the main `projects` store; `Projects.load()` falls back to newest backup if main record is unreadable; `recover()` uses touch save.
 - Update dialog/card copy now reminds: install over the old app (don't uninstall) — projects, videos and edits stay safe.
 - Playwright verified: create project + clip, edit name, seek 2.4s, pause, Home continue card shows; simulate app update (`lastVersion` 3.2.0 + reload) -> project/media intact, backups increased 1→2, resume 2.4s restored, editor loads media + canvas; delete index -> self-heal restores list/index; journal recovery recovers newer crash draft; 0 errors. Local gradle assembleLiteRelease passed.
+
+### R13. v3.3.0 released & verified (2026-12-23)
+- Tag `v3.3.0` workflow run 51304676375 success; assets `MemiMotion-v3.3.0.apk` (5.56 MB), `MemiCut-Lite-v3.3.0.apk` (5.56 MB), `SHA256SUMS.txt`; signing cert unchanged (`5469bf10…`) so installs over v3.0.0/v3.0.1/v3.1.0/v3.2.0 and keeps app data.
+- Embedded web app reports `VERSION_NAME: '3.3.0'`, `VERSION_CODE: 8`; live GitHub Pages updated (continue-card present).
+- Discord updates/website/app 204; Telegram channel + group 200; release notes updated with draft-safety changelog.
