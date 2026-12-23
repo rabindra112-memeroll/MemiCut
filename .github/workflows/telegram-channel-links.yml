@@ -2,6 +2,15 @@ name: Telegram — Pin channel links & descriptions
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'What to do'
+        required: true
+        default: 'links+descriptions'
+        type: choice
+        options:
+          - links+descriptions
+          - descriptions-only
 
 permissions:
   contents: read
@@ -13,9 +22,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Post & pin links message + update channel/group descriptions
+      - name: Post/pin links and/or update channel + group descriptions
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           TELEGRAM_GROUP_ID: ${{ secrets.TELEGRAM_GROUP_ID }}
-        run: python3 tools/telegram_notify.py channel-links --pin --set-descriptions
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "descriptions-only" ]; then
+            python3 tools/telegram_notify.py channel-links --descriptions-only --set-descriptions
+          else
+            python3 tools/telegram_notify.py channel-links --pin --set-descriptions
+          fi

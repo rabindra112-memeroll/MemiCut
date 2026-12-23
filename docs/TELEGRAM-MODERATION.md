@@ -57,3 +57,9 @@ The channel has a pinned “🔗 MemiCut — Follow & Join” message with butto
 - Community group: https://t.me/+3r-lhJDE7ksxMjk1
 
 To re-post/pin links or refresh descriptions later: GitHub → Actions → **Telegram — Pin channel links & descriptions** → Run workflow.
+
+
+## FAQ: permissions & adding other bots
+- `@MemiCutOfficialBot` can post, pin, and (with **Change Channel Info** admin right) update channel description. For group description it needs **Change Group Info** in the community group.
+- It **cannot add another bot** (Rose/Shieldy) to a group or channel: Telegram Bot API has no method for a bot to add/invite other bots. The group/channel owner must add moderation bots manually via **Add Members**.
+- `@MemiCutOfficialBot` also cannot do live chat moderation by itself because it runs from GitHub Actions (no always-on webhook server). Rose/Shieldy run 24/7 on their own servers — that's why we use them for auto-delete/captcha/welcome.

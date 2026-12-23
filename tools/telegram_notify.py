@@ -251,16 +251,17 @@ def main():
     markup = inline_markup(kind)
     if markup:
         payload["reply_markup"] = markup
-    status, data = api_call(token, "sendMessage", payload)
-    if status == 200:
-        print(f"[telegram] {kind}: sent ({status})")
-        msg_id = (data.get("result") or {}).get("message_id")
-        if "--pin" in sys.argv and msg_id:
-            ps, pd = api_call(token, "pinChatMessage", {"chat_id": chat_id, "message_id": msg_id, "disable_notification": True})
-            print(f"[telegram] {kind}: pin ({ps})" + ("" if ps == 200 else " " + str(pd.get("description", ""))[:120]))
-    else:
-        print(f"[telegram] {kind}: HTTP {status} {str(data.get('description', ''))[:200]}")
-    if "--set-descriptions" in sys.argv:
+    if "--descriptions-only" not in sys.argv:
+        status, data = api_call(token, "sendMessage", payload)
+        if status == 200:
+            print(f"[telegram] {kind}: sent ({status})")
+            msg_id = (data.get("result") or {}).get("message_id")
+            if "--pin" in sys.argv and msg_id:
+                ps, pd = api_call(token, "pinChatMessage", {"chat_id": chat_id, "message_id": msg_id, "disable_notification": True})
+                print(f"[telegram] {kind}: pin ({ps})" + ("" if ps == 200 else " " + str(pd.get("description", ""))[:120]))
+        else:
+            print(f"[telegram] {kind}: HTTP {status} {str(data.get('description', ''))[:200]}")
+    if "--set-descriptions" in sys.argv or "--descriptions-only" in sys.argv:
         cs, cd = api_call(token, "setChatDescription", {"chat_id": chat_id, "description": channel_description()})
         print(f"[telegram] channel description ({cs})" + ("" if cs == 200 else " " + str(cd.get("description", ""))[:120]))
         gid = env("TELEGRAM_GROUP_ID")
