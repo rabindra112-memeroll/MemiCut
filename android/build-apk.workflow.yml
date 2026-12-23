@@ -26,12 +26,12 @@ jobs:
           cd source
           python3 build.py
 
-      - name: Copy apps into Android assets
+      - name: Copy apps into flavor assets
         run: |
-          mkdir -p android/app/src/main/assets
-          cp index.html android/app/src/main/assets/index.html
-          cp lite.html android/app/src/main/assets/lite.html
-          ls -lh android/app/src/main/assets
+          mkdir -p android/app/src/motion/assets android/app/src/lite/assets
+          cp index.html android/app/src/motion/assets/index.html
+          cp lite.html android/app/src/lite/assets/lite.html
+          ls -lh android/app/src/motion/assets android/app/src/lite/assets
 
       - name: Set up Java 17
         uses: actions/setup-java@v4

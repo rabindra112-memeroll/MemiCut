@@ -15,3 +15,12 @@ __pycache__/
 *.pyc
 .DS_Store
 qa/
+
+# Android build output and generated web assets
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/motion/assets/*.html
+android/app/src/lite/assets/*.html
+dist/
