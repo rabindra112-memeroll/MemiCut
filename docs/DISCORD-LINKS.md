@@ -88,21 +88,50 @@ Install over the old app (don't uninstall) — projects & media stay safe.
 📢 Telegram: https://t.me/MemiCutUpdates
 ```
 
-## #server-info (or #welcome)
-```
-Welcome to RD MANHWA RECAPS / MemiCut Community!
+## #server-info (merged final — paste this)
 
-🌐 MemiCut web apps:
-https://rabindra112-memeroll.github.io/MemiCut/
-https://rabindra112-memeroll.github.io/MemiCut/lite.html
+```text
+# 📌 RD MANHWA RECAPS — Server Info
 
-📲 APK releases:
-https://github.com/rabindra112-memeroll/MemiCut/releases/latest
+**About**
+Manhwa recaps, anime & memes in Hindi — home of MemiCut / Memi Motion.
+📷 YouTube: https://youtube.com/@gunxplains  ·  📦 Backup: https://youtube.com/@rdmanhwarecaps
+🌐 MemeRoll Website: https://memeroll.pages.dev
 
-📢 Telegram updates: https://t.me/MemiCutUpdates
-🧪 Telegram community: https://t.me/+3r-lhJDE7ksxMjk1
-▶️ YouTube: https://youtube.com/@gunxplains
-📸 Instagram: https://www.instagram.com/gunxplains
+**MemiCut / Memi Motion**
+🌐 Memi Motion (full all-in-one editor): https://rabindra112-memeroll.github.io/MemiCut/
+⚡ MemiCut Lite (basic Manhwa Recap editor, ~1.1 MB): https://rabindra112-memeroll.github.io/MemiCut/lite.html
+📲 APK Releases: https://github.com/rabindra112-memeroll/MemiCut/releases/latest
 🐙 GitHub: https://github.com/rabindra112-memeroll/MemiCut
 💬 Discord: https://discord.gg/PFaAyBzNzb
+
+**Socials & Community**
+📢 Telegram Updates: https://t.me/MemiCutUpdates
+🧪 Telegram Community: https://t.me/+3r-lhJDE7ksxMjk1
+📸 Instagram: https://www.instagram.com/gunxplains
+
+**What to find where**
+📺 #📺┃youtube-updates — new videos & Shorts (automatic)
+🔔 #🔔┃memeroll-updates — MemeRoll website/app updates
+🔔 #🔔┃memicut-updates — MemiCut releases & APK updates
+🌐 #🌐┃memicut-website — web app & PWA updates
+📱 #📱┃memicut-app — APK downloads & install help
+🐞 #🐞┃memicut-bugs — bug reports
+🔗 #🔗┃my-channels — all social links
+🌐 #🌐┃all-websites — all websites & downloads
+📸 #📸┃instagram — Instagram updates
+💡 #💡┃video-ideas — suggest the next recap
+🎭 #🎭┃self-roles — pick your roles
+🤖 #🤖┃bot-commands — bot commands
+📜 #📜┃rules — read before posting
+
+**Roles you get**
+✅ @Members — automatic on join
+🔔 @Updates — automatic on join (new upload pings)
+
+**Commands**
+`/ping` — check Memi is online
+`/announce` — owner only (MemeRoll updates)
+
+Welcome to RD MANHWA RECAPS / MemiCut Community!
 ```
