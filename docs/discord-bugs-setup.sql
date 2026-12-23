@@ -12,10 +12,13 @@
 --   4. Adds a Postgres trigger that posts every new bug report to Discord via
 --      pg_net (net.http_post) — no Edge Function or extra server needed.
 --
--- BEFORE RUNNING:
---   Replace PASTE_BUGS_WEBHOOK_URL_HERE with your #memicut-bugs channel webhook.
---   Create it in Discord: Channel ⚙ → Integrations → Webhooks → New Webhook.
---   (This SQL file in the repo intentionally contains only the placeholder.)
+-- HOW TO RUN (2 short queries):
+--   STEP 1: Copy this ENTIRE file as-is and press Run in Supabase SQL Editor.
+--           It creates the tables, bucket and trigger (webhook starts empty).
+--   STEP 2: In a NEW query run this one line after replacing the URL with your
+--           #memicut-bugs Discord webhook URL:
+--             update public.app_private_config set bug_webhook = 'YOUR_BUGS_WEBHOOK_URL' where id = 1;
+--   The webhook URL stays only inside your Supabase database (never in this repo/app).
 -- ============================================================================
 
 create extension if not exists pg_net;
@@ -68,7 +71,7 @@ alter table public.app_private_config enable row level security;
 revoke all on public.app_private_config from anon, authenticated;
 
 insert into public.app_private_config (id, bug_webhook)
-values (1, 'PASTE_BUGS_WEBHOOK_URL_HERE')
+values (1, '')
 on conflict (id) do update set bug_webhook = excluded.bug_webhook;
 
 -- 3) Attachment storage bucket ------------------------------------------------

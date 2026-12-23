@@ -149,8 +149,12 @@ The Discord server has four MemiCut channels. Each one gets only the content rel
    - `DISCORD_WEBHOOK_WEBSITE`
    - `DISCORD_WEBHOOK_APP`
    (The bugs webhook is **not** added to GitHub — it goes only into Supabase in the next step.)
-3. **Bugs relay in Supabase** — open Supabase Dashboard → SQL Editor → paste [`docs/discord-bugs-setup.sql`](docs/discord-bugs-setup.sql), replace `PASTE_BUGS_WEBHOOK_URL_HERE` with your **#memicut-bugs** webhook URL, and Run.
-   - Creates `bug_reports`, private webhook config, public `bug-attachments` bucket (10 MB limit), and the `pg_net` Discord trigger.
+3. **Bugs relay in Supabase** — open Supabase Dashboard → SQL Editor:
+   - **Query 1:** copy the entire [`docs/discord-bugs-setup.sql`](docs/discord-bugs-setup.sql) **as-is** and press **Run**. Creates `bug_reports`, private webhook config, public `bug-attachments` bucket (10 MB limit), and the `pg_net` Discord trigger.
+   - **Query 2:** in a new query run (with your **#memicut-bugs** webhook URL):
+     ```sql
+     update public.app_private_config set bug_webhook = 'YOUR_BUGS_WEBHOOK_URL' where id = 1;
+     ```
    - In the app: **About → Troubleshooting → Create bug report → Send to MemiCut Bugs**. If the inbox isn’t activated yet, the sheet falls back cleanly to “Share / save report file instead”.
 
 Tested locally without secrets: `bot` steps skip cleanly when a secret is empty, so CI never fails before setup. `tools/discord_notify.py updates|website|app|app-ci|website-ci --dry-run` prints the exact payloads.
