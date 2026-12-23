@@ -715,3 +715,10 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Added `docs/discord-bugs-setup.sql`: creates `bug_reports`, private `app_private_config` webhook table, `bug-attachments` bucket (10 MB), `pg_net` trigger posting embeds to #memicut-bugs. Placeholder URL only in repo.
 - Updated in-app `openBugReport` (next.js): attach screenshot or screen recording (<=10 MB), primary "Send to MemiCut Bugs" (uploads attachment to `bug-attachments`, inserts `bug_reports`), secondary "Share / save report file instead"; graceful fallback error when SQL not yet run. Web build synced.
 - Pending from user: create 4 Discord webhooks, provide/set 3 GitHub Actions secrets, run SQL in Supabase with bugs webhook URL.
+
+### R5. Discord webhooks configured & bug inbox verified (2026-12-23)
+- GitHub Secrets set: `DISCORD_WEBHOOK_UPDATES`, `DISCORD_WEBHOOK_WEBSITE`, `DISCORD_WEBHOOK_APP` (values never committed/printed).
+- Test posts sent: `#memicut-updates` setup message (204), `#memicut-website` setup message (204), `#memicut-app` real workflow_dispatch CI notification from run 51257443569 (`[discord] app-ci: sent (204)`).
+- Supabase bug relay: user ran `docs/discord-bugs-setup.sql` + set `app_private_config.bug_webhook` + grants for anon insert. Verified: anon table read 401 (RLS expected), attachment upload 200, public attachment read 200, `bug_reports` insert 201.
+- End-to-end live website test: About → Create bug report → Send to MemiCut Bugs → toast “Bug report sent to MemiCut Bugs ✓”, no console errors. Test reports inserted (with attachment via curl; live text report).
+- APK release v3.0.0 assets refreshed with new bug-report sheet (Send + screenshot/recording attach).
