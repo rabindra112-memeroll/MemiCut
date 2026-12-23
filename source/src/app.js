@@ -17,8 +17,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.2.0',
-  VERSION_CODE: 7,
+  VERSION_NAME: '3.3.0',
+  VERSION_CODE: 8,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -337,6 +337,8 @@ const U = (() => {
   }
   function openLink(url) {
     if (!url) return;
+    // Save the current edit + resume point before leaving the app (update download, browser, etc.).
+    try { if (window.MC && typeof window.MC.onAppPause === 'function') window.MC.onAppPause(); } catch (e) { }
     // Android WebView: use native bridge (external browser / system download). target=_blank anchors are unreliable here.
     try {
       const A = window.MemiCutAndroid;
@@ -6196,7 +6198,24 @@ const Projects = (() => {
   }
   async function list() {
     const all = (await DB.list('lib', 'pidx:')).map(x => x.value).filter(Boolean);
-    return all.sort((a, b) => b.updatedAt - a.updatedAt);
+    // Self-heal: if a project exists in the main store but its index entry is missing (interrupted save/update), rebuild it.
+    try {
+      const have = new Set(all.map(x => x.id));
+      const rawKeys = await DB.keys('projects');
+      for (const id of rawKeys) {
+        if (have.has(id)) continue;
+        const raw = await DB.get('projects', id);
+        if (!raw) continue;
+        try {
+          const p = M.normalize(raw);
+          let cover = null; try { cover = await DB.get('lib', 'cover:' + id); } catch (e) { }
+          const idx = indexOf(p, cover); idx.hidden = undefined;
+          await DB.put('lib', ik(id), idx);
+          all.push(idx);
+        } catch (e) { console.warn('project index repair failed', id, e); }
+      }
+    } catch (e) { console.warn('project list repair', e); }
+    return all.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   }
   async function save(p, opts = {}) {
     if (!p.createdAt) p.createdAt = Date.now();
@@ -6212,7 +6231,15 @@ const Projects = (() => {
   async function load(id) {
     const raw = await DB.get('projects', id);
     if (!raw) return null;
-    try { return M.normalize(raw); } catch (e) { console.warn(e); return null; }
+    try { return M.normalize(raw); } catch (e) {
+      console.warn('project normalize failed', id, e);
+      // Never lose a project silently: try the newest automatic safety backup if the main copy can't be read.
+      try {
+        const bks = await backups(id);
+        for (const b of bks) { try { return M.normalize(b.p); } catch (e2) { } }
+      } catch (e2) { }
+      return null;
+    }
   }
   async function nextName() {
     const names = new Set((await list()).map(x => x.name));
@@ -6244,6 +6271,11 @@ const Projects = (() => {
     for (const id of [].concat(ids)) {
       await DB.del('projects', id); await DB.del('lib', ik(id)); try { await DB.del('lib', 'cover:' + id); } catch (e) { }
       for (const k of await DB.keys('lib', 'backup:' + id + ':')) await DB.del('lib', k);
+      try {
+        KV.del('resume:' + id);
+        const le = KV.get('lastEditing', null); if (le && le.id === id) KV.del('lastEditing');
+        const jj = KV.get('journal', null); if (jj && jj.id === id) KV.del('journal');
+      } catch (e) { }
       if (Session.p && Session.p.id === id) Session.p = null;
     }
     ev.emit('change');
@@ -6255,12 +6287,12 @@ const Projects = (() => {
   }
   async function exists(id) { return !!(await DB.get('lib', ik(id))); }
 
-  /* rolling backups (every 5 min while editing, keep 3) */
+  /* rolling backups (every 5 min / before leaving app, keep 5) */
   async function backup(p) {
     try {
       await DB.put('lib', 'backup:' + p.id + ':' + String(Date.now()).padStart(15, '0'), clean(p));
       const ks = (await DB.keys('lib', 'backup:' + p.id + ':')).sort();
-      while (ks.length > 3) await DB.del('lib', ks.shift());
+      while (ks.length > 5) await DB.del('lib', ks.shift());
     } catch (e) { console.warn('backup', e); }
   }
   async function backups(id) {
@@ -6270,8 +6302,12 @@ const Projects = (() => {
     return out;
   }
 
-  /* journal: last edited state in localStorage, so a crash loses nothing */
-  const journal = U.throttle((p) => { try { KV.set('journal', { id: p.id, at: p.updatedAt, p: clean(p) }); } catch (e) { } }, 400);
+  /* journal: last edited state in localStorage, so a crash/update loses nothing */
+  function journalNow(p) {
+    if (!p || !p.id) return;
+    try { KV.set('journal', { id: p.id, at: p.updatedAt || Date.now(), p: clean(p), savedAt: Date.now() }); } catch (e) { }
+  }
+  const journal = U.throttle(journalNow, 250);
   async function pendingRecovery() {
     const j = KV.get('journal', null);
     if (!j || !j.p || !j.id) return null;
@@ -6281,13 +6317,39 @@ const Projects = (() => {
   }
   async function recover(j) {
     const p = M.normalize(j.p);
-    await save(p);
+    await save(p, { touch: true });
     KV.del('journal');
     return p;
   }
   const dropJournal = () => KV.del('journal');
 
-  return { list, save, load, create, rename, duplicate, remove, setThumb, exists, backup, backups, journal, pendingRecovery, recover, dropJournal, nextName, on: ev.on, emit: ev.emit, indexOf };
+  /* Called once when the app version changes: never deletes anything — repairs indexes and keeps a safety backup of every project. */
+  async function safetyCheck(prevVer) {
+    const out = { projects: 0, backups: 0, repaired: 0 };
+    try {
+      const rawKeys = await DB.keys('projects');
+      const have = new Set((await DB.keys('lib', 'pidx:')).map(k => String(k).slice(5)));
+      for (const id of rawKeys) {
+        const raw = await DB.get('projects', id);
+        if (!raw) continue;
+        let p; try { p = M.normalize(raw); } catch (e) { console.warn('safetyCheck normalize', id, e); continue; }
+        out.projects++;
+        try {
+          const prev = await DB.get('lib', ik(id));
+          let cover = null; try { cover = await DB.get('lib', 'cover:' + id); } catch (e) { }
+          if (!have.has(id) || !prev || (prev.updatedAt || 0) !== (p.updatedAt || 0) || prev.name !== p.name) {
+            await DB.put('lib', ik(id), indexOf(p, cover || (prev && prev.thumb)));
+            out.repaired++;
+          }
+        } catch (e) { console.warn('safetyCheck index', id, e); }
+        try { await backup(p); out.backups++; } catch (e) { }
+      }
+      try { Diag.add('upgrade', 'Upgrade safety check ' + (prevVer || 'previous') + ' → ' + CONFIG.VERSION_NAME, 'projects=' + out.projects + ' backups=' + out.backups + ' repaired=' + out.repaired); } catch (e) { }
+    } catch (e) { console.warn('safetyCheck failed', e); }
+    return out;
+  }
+
+  return { list, save, load, create, rename, duplicate, remove, setThumb, exists, backup, backups, journal, journalNow, pendingRecovery, recover, dropJournal, nextName, safetyCheck, on: ev.on, emit: ev.emit, indexOf };
 })();
 
 /* the project currently open in the editor (kept in memory across screens) */
@@ -7696,6 +7758,7 @@ const Ed = (() => {
       });
     }
     Projects.journal(p);
+    markEditing(p);
     E.save();
   };
   E.edit = (fn, o) => { Hist.begin(E.p); const r = fn(); Hist.commit(E.p); E.changed(o); return r; };
@@ -7705,6 +7768,23 @@ const Ed = (() => {
     catch (e) { UI.toast(/quota/i.test(e && e.message || '') || (e && e.name === 'QuotaExceededError') ? 'Storage is full — project not saved. Free up some space.' : 'Save failed: ' + (e.message || e), { type: 'err', ms: 5000 }); }
   }
   E.save = U.debounce(saveNow, 1000);
+  let lastBackupAt = 0;
+  /** Synchronous journal + resume point, async save, optional safety backup. Called before leaving app / updating. */
+  E.flushSafety = (opts = {}) => {
+    if (!E.p) return;
+    try { Projects.journalNow(E.p); } catch (e) { }
+    try {
+      const tt = (typeof Player !== 'undefined' && Player.time) ? Player.time() : 0;
+      KV.set('resume:' + E.p.id, { t: tt || 0, at: Date.now() });
+      KV.set('lastEditing', { id: E.p.id, at: Date.now() });
+    } catch (e) { }
+    try { E.save.flush(); } catch (e) { }
+    if (opts.backup || Date.now() - lastBackupAt > 60000) {
+      lastBackupAt = Date.now();
+      try { Projects.backup(E.p).catch(() => { }); } catch (e) { }
+    }
+  };
+  const markEditing = U.throttle((p) => { try { KV.set('lastEditing', { id: p.id, at: Date.now() }); } catch (e) { } }, 1500);
 
   E.replaceProject = (raw) => {
     const p = M.normalize(raw);
@@ -7713,7 +7793,9 @@ const Ed = (() => {
     E.closePanel();
     Player.setProject(p);
     E.timeline.render(); E.renderToolbar(); E.updateOverlay(); E.updateTop(); E.updateTransport(); E.updateOverlays();
-    Projects.journal(p); E.save();
+    Projects.journal(p);
+    try { KV.set('resume:' + p.id, { t: E.time() || 0, at: Date.now() }); KV.set('lastEditing', { id: p.id, at: Date.now() }); } catch (e) { }
+    E.save();
   };
   E.undo = () => { const r = Hist.undo(E.p); if (r) { E.replaceProject(r); UI.toast('Undo', { ms: 900 }); } };
   E.redo = () => { const r = Hist.redo(E.p); if (r) { E.replaceProject(r); UI.toast('Redo', { ms: 900 }); } };
@@ -8461,10 +8543,21 @@ const Ed = (() => {
         E.updateTop();
         E.renderToolbar();
         E.timeline.render();
-        const t0 = Math.min(Session.t || 0, M.duration(p));
+        let t0 = 0;
+        if (params.t !== undefined && params.t !== null && isFinite(+params.t)) t0 = +params.t;
+        else { const rv = KV.get('resume:' + p.id, null); if (rv && typeof rv.t === 'number' && isFinite(rv.t)) t0 = rv.t; }
+        t0 = U.clamp(t0, 0, M.duration(p));
+        const persistResume = U.throttle((t) => {
+          if (!E.p) return;
+          try {
+            KV.set('resume:' + E.p.id, { t: Math.max(0, +t || 0), at: Date.now() });
+            KV.set('lastEditing', { id: E.p.id, at: Date.now() });
+          } catch (e) { }
+        }, 1200);
+        try { KV.set('lastEditing', { id: p.id, at: Date.now() }); KV.set('resume:' + p.id, { t: t0, at: Date.now() }); } catch (e) { }
         E.timeline.scrollTo(t0, true);
         E.seek(t0, 'timeline');
-        offs.push(Player.on('time', (t) => { E.timeline.scrollTo(t); E.timeline.setTime(t); if (!Player.isPlaying()) E.updateOverlay(); E.panelSync && E.panelSync(true); }));
+        offs.push(Player.on('time', (t) => { E.timeline.scrollTo(t); E.timeline.setTime(t); if (!Player.isPlaying()) E.updateOverlay(); E.panelSync && E.panelSync(true); persistResume(t); }));
         offs.push(Player.on('state', (pl) => { E.updateTransport(); if (pl) { E.selBox.classList.add('hidden'); } else E.updateOverlay(); }));
         offs.push(Player.on('limit', (m) => { limitMsg = m; showMsg(); }));
         offs.push(Hist.on('change', () => E.updateTransport()));
@@ -8491,12 +8584,19 @@ const Ed = (() => {
         if (E.p) {
           Session.t = Player.time();
           try {
+            KV.set('resume:' + E.p.id, { t: Player.time() || 0, at: Date.now() });
+            KV.set('lastEditing', { id: E.p.id, at: Date.now() });
+            Projects.journalNow(E.p);
+          } catch (e) { }
+          try {
             Player.renderNow();
             const s = 160 / Math.max(E.p.width, E.p.height);
             const c = U.canvas(Math.round(E.p.width * s), Math.round(E.p.height * s));
             c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height);
             const url = c.toDataURL('image/jpeg', 0.7);
             E.save.cancel();
+            lastBackupAt = Date.now();
+            Projects.backup(E.p).catch(() => { });
             const pid = E.p.id;
             Projects.save(E.p, { thumb: url }).catch(() => { }).then(() => Projects.setThumb(pid, url));
           } catch (e) { E.save.flush(); }
@@ -10564,6 +10664,8 @@ Ed.X = (() => {
   } catch (e) { }
   const splash = document.getElementById('splash');
   const hideSplash = () => { if (!splash) return; splash.classList.add('out'); setTimeout(() => splash.remove(), 300); };
+  window.MC = window.MC || {};
+  window.MC.onAppPause = () => { try { if (window.Ed && Ed.flushSafety) Ed.flushSafety({ backup: true }); } catch (e) { } };
   try {
     if (KV.get('reduceMotion')) document.body.classList.add('reduce-motion');
     // haptics follow the setting
@@ -10571,6 +10673,15 @@ Ed.X = (() => {
     U.haptic = (ms) => { if (Settings.get('haptics') !== false) rawHaptic(ms); };
     window.__fontsReady = Fonts.loadBundled().catch((e) => console.warn('fonts', e));
     await DB.open();
+    // Version-upgrade safety: repair project indexes and keep a safety backup of every project. Never deletes anything.
+    try {
+      const prevVer = KV.get('lastVersion', null);
+      if (prevVer !== CONFIG.VERSION_NAME) {
+        const sc = await Projects.safetyCheck(prevVer).catch(() => null);
+        KV.set('lastVersion', CONFIG.VERSION_NAME);
+        if (prevVer && sc && sc.projects) console.log('update safety check', prevVer, '→', CONFIG.VERSION_NAME, sc);
+      }
+    } catch (e) { console.warn('upgrade safety', e); }
     await Luts.loadAll();
     await Community.init();
     if (window.V3 && V3.boot) { try { V3.boot(); } catch (e) { console.warn('v3 boot', e); } }
@@ -10614,9 +10725,14 @@ Ed.X = (() => {
   window.addEventListener('offline', () => UI.toast('You\'re offline — editing will keep working', { type: 'warn' }));
   window.addEventListener('online', () => UI.toast('Online ✓', { ms: 1200 }));
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { if (Player.isPlaying()) Player.pause(); if (Ed.p && Ed.save) Ed.save.flush(); }
+    if (document.hidden) {
+      if (Player.isPlaying()) Player.pause();
+      try { if (window.MC && window.MC.onAppPause) window.MC.onAppPause(); } catch (e) { }
+    }
   });
-  window.addEventListener('pagehide', () => { if (Ed.p && Ed.save) Ed.save.flush(); });
+  window.addEventListener('pagehide', () => {
+    try { if (window.MC && window.MC.onAppPause) window.MC.onAppPause(); } catch (e) { }
+  });
   document.addEventListener('contextmenu', (e) => { if (e.target.closest('canvas,.clip,.tl,.ed-stage')) e.preventDefault(); });
 })();
 

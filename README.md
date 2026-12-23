@@ -57,7 +57,14 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.2.0
+## ✨ What's new in v3.3.0
+
+**v3.3.0 — Draft safety & update-proof projects:**
+- **Never lose an edit** — project changes are autosaved + journaled continuously; switching apps, a phone call, locking the screen, or closing the app flushes the draft and resume point first (web visibility/pagehide + Android `onPause`/`onStop` bridge).
+- **Continue editing card on Home** — shows your last project, saved timeline position ("Resume at 0:42") and time since last edit; opening any project resumes where you left off.
+- **Update-safe projects & media** — installing a new APK over the old app keeps all projects, imported media and gallery exports; no update step deletes user data. Before/after a version change, the app verifies every project, repairs missing project indexes, and keeps automatic safety backups (rolling snapshots) without touching any files.
+- **Self-healing storage** — if a project save was interrupted, the draft journal recovers it on next launch; if an index entry is missing, it is rebuilt from the stored project; if a main project record can't be read, the newest automatic backup is loaded.
+- **Clearer update note** — update dialog/card reminds users to install over the old app (no uninstall) so projects, videos and edits stay safe.
 
 **v3.2.0 — Update Center fix:**
 - **Version mismatch fixed** — the app now reports the real APK version (`3.2.0`, build 7) and syncs `versionName` / `versionCode` from the Android wrapper on every launch, so updates never show the wrong current version again.
@@ -146,7 +153,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.2.0.apk` and `MemiCut-Lite-v3.2.0.apk` (built by Actions).
+  - Latest stable release: `MemiMotion-v3.3.0.apk` and `MemiCut-Lite-v3.3.0.apk` (built by Actions).
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.

@@ -204,12 +204,31 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Ask the web app to flush its draft journal, resume point and project save before Android pauses/stops us (call, update, task switch). */
+    private void flushEditing() {
+        try {
+            if (web != null) web.evaluateJavascript("(function(){try{if(window.MC&&window.MC.onAppPause)window.MC.onAppPause();}catch(e){}})()", null);
+        } catch (Exception e) { }
+    }
+
     @Override public void onBackPressed() {
         if (web != null && web.canGoBack()) { web.goBack(); return; }
+        flushEditing();
         super.onBackPressed();
     }
 
+    @Override protected void onPause() {
+        flushEditing();
+        super.onPause();
+    }
+
+    @Override protected void onStop() {
+        flushEditing();
+        super.onStop();
+    }
+
     @Override protected void onDestroy() {
+        flushEditing();
         try { if (web != null) { web.removeJavascriptInterface("MemiCutAndroid"); web.destroy(); } } catch (Exception e) { }
         super.onDestroy();
     }

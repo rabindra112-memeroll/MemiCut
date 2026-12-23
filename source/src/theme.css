@@ -229,3 +229,13 @@ body { letter-spacing: -0.005em; }
 .dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .update-notes { margin: 4px 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); font-size: 13px; line-height: 19px; white-space: pre-line; max-height: 170px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .update-card .update-notes { margin: 0; max-height: 130px; }
+
+/* Continue editing card (v3.3.0) */
+.continue-card { display: flex; align-items: center; gap: 12px; margin: 12px 16px 0; padding: 12px; border-radius: 14px; width: calc(100% - 32px); background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); text-align: left; position: relative; overflow: hidden; }
+.continue-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--primary); }
+.continue-card .cc-thumb { width: 52px; height: 52px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; overflow: hidden; color: var(--muted); flex: none; }
+.continue-card .cc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.continue-card .cc-kicker { font-size: 10px; font-weight: 700; letter-spacing: .09em; color: var(--secondary); margin-bottom: 2px; }
+.continue-card .cc-name { font-size: 14px; font-weight: 600; line-height: 18px; }
+.continue-card .cc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.continue-card .cc-go { width: 34px; height: 34px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }

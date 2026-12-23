@@ -415,7 +415,7 @@ const NextFeatures = (() => {
         const r = updateInfo;
         const card = h('div', { class: 'card update-card', style: 'margin:0 16px 14px;padding:14px;display:flex;flex-direction:column;gap:10px' },
           h('div', { style: 'display:flex;align-items:center;gap:8px' }, h('span', { class: 'badge accent' }, 'Update available'), h('span', { class: 'li-t', style: 'margin-left:auto', text: 'v' + r.latest })),
-          h('div', { class: 't-cap muted', text: 'You have v' + r.current + '. Download the latest APK (' + (r.assetName || 'APK') + ') to update — your projects stay on this phone.' }),
+          h('div', { class: 't-cap muted', text: 'You have v' + r.current + '. Download the latest APK (' + (r.assetName || 'APK') + '). Install it over the old app — don\'t uninstall — your projects, videos and edits stay safe on this phone.' }),
           r.notes ? h('div', { class: 'update-notes', text: r.notes }) : null,
           h('button', { class: 'btn primary block', onclick: () => openUpdate(r) }, ic('download', 'sm'), 'Download APK v' + r.latest),
           h('button', { class: 'btn secondary block', onclick: () => U.openLink(r.htmlUrl || CONFIG.GITHUB_RELEASES) }, ic('link', 'sm'), 'Open release page'));
@@ -439,7 +439,7 @@ const NextFeatures = (() => {
           render();
           const go = await UI.dialog({
             title: 'Update available — v' + r.latest,
-            text: 'You have v' + r.current + '. A newer APK is ready to download.',
+            text: 'You have v' + r.current + '. A newer APK is ready. Install it over the old app (don\'t uninstall) — your projects, videos and edits stay safe.',
             body: r.notes ? h('div', { class: 'update-notes', text: r.notes }) : null,
             icon: 'download',
             actions: [{ label: 'Later', kind: 'secondary', value: false }, { label: 'Download APK', kind: 'primary', value: true }], cancelValue: false,

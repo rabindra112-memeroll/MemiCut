@@ -2848,6 +2848,7 @@ const V3 = (() => {
         h('button', { class: 'ibtn', 'aria-label': 'Settings', onclick: () => Nav.go('settings') }, ic('settings'))),
       scroll, Shell.bottomNav('home'));
     const banners = h('div');
+    const continueWrap = h('div');
     const recent = h('div');
     const bubbles = h('div', { class: 'bubbles' });
     const tile = (icon, label, fn, hl) => h('button', { class: 'qtile' + (hl ? ' hl' : ''), onclick: fn }, h('div', { class: 'q-ic' }, ic(icon)), h('div', { class: 'q-t', text: label }));
@@ -2863,6 +2864,7 @@ const V3 = (() => {
         tile('download', 'Effect Store', () => Nav.go('packs')),
         tile('scissors', 'Smart Cut', () => Nav.go('scenecut'))),
       h('button', { class: 'home-more-row', onclick: openMoreToolsHub }, h('span', { class: 'hm-l' }, ic('moreh', 'sm'), 'More tools'), ic('chevr', 'sm')),
+      continueWrap,
       h('div', { class: 'section-h' }, h('h2', { text: 'Recent projects' }), h('button', { class: 'link', onclick: () => Nav.tab('projects') }, 'See all')),
       recent,
       h('div', { class: 'section-h' }, h('h2', { text: 'Templates' }), h('button', { class: 'link', onclick: () => Nav.tab('templates') }, 'See all')),
@@ -2874,6 +2876,25 @@ const V3 = (() => {
       if (DB.isMemory()) banners.appendChild(UI.banner('err', 'alert', 'Storage isn\'t available — projects won\'t be saved when the app closes.'));
       if (!U.online()) banners.appendChild(UI.banner('warn', 'offline', 'You\'re offline. Editor, Photo Editor, CC/XML and installed packs still work.'));
       if (KV.get('lowRamAuto')) banners.appendChild(UI.banner('warn', 'zap', 'Low-RAM profile is ON: lighter preview for smooth editing on this phone.'));
+    }
+    async function renderContinue() {
+      continueWrap.innerHTML = '';
+      const le = KV.get('lastEditing', null);
+      if (!le || !le.id) return;
+      const list = await Projects.list();
+      const e = list.find(x => x.id === le.id);
+      if (!e) return;
+      const rv = KV.get('resume:' + le.id, null);
+      const t = rv && typeof rv.t === 'number' ? rv.t : 0;
+      const th = h('div', { class: 'cc-thumb' }, e.thumb ? h('img', { src: e.thumb, alt: '' }) : ic('film'));
+      const card = h('button', { class: 'continue-card', onclick: () => Nav.go('editor', { id: e.id }) },
+        th,
+        h('div', { class: 'grow', style: 'min-width:0' },
+          h('div', { class: 'cc-kicker', text: 'CONTINUE EDITING' }),
+          h('div', { class: 'cc-name ell', text: e.name }),
+          h('div', { class: 'cc-sub ell', text: (t > 0.05 ? 'Resume at ' + U.dur(t) + ' · ' : '') + 'Draft saved · ' + Shell.ago(le.at || e.updatedAt) })),
+        h('span', { class: 'cc-go', 'aria-hidden': 'true' }, ic('play', 'sm')));
+      continueWrap.appendChild(card);
     }
     async function renderRecent() {
       const list = (await Projects.list()).slice(0, 4);
@@ -2894,8 +2915,9 @@ const V3 = (() => {
     return {
       el,
       mount() {
-        renderBanners(); renderRecent(); renderBubbles();
-        offs.push(Projects.on('change', U.debounce(renderRecent, 200)));
+        renderBanners(); renderContinue(); renderRecent(); renderBubbles();
+        const reloadRecents = U.debounce(() => { renderContinue(); renderRecent(); }, 200);
+        offs.push(Projects.on('change', reloadRecents));
         const on = () => renderBanners();
         window.addEventListener('online', on); window.addEventListener('offline', on);
         offs.push(() => { window.removeEventListener('online', on); window.removeEventListener('offline', on); });
