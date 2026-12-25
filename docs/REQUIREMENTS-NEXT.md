@@ -868,3 +868,7 @@ Interpretation — **Object tool = universal layer/object selection & management
 - download/ now keeps versioned APKs (`MemiMotion-vX.Y.Z.apk`, `MemiCut-Lite-vX.Y.Z.apk`) + `latest.json` (version, filenames, sizes, sha256); workflow updates versioned files, manifest and backward-compatible aliases on every release (removes previous versioned files from download/, old releases stay on GitHub Releases).
 - Download sheet now fetches `download/latest.json?t=...` no-store and shows "Latest vX.Y.Z"; buttons use versioned URLs (tested with mocked manifest). Fallback alias URLs if offline/manifest fails.
 - Version bumped 3.8.1 / versionCode 15.
+
+### R30. v3.8.1 released & verified (2026-12-25)
+- Tag `v3.8.1` workflow run 51749201315 success; assets `MemiMotion-v3.8.1.apk` (5.57 MB), `MemiCut-Lite-v3.8.1.apk` (1.13 MB) + SHA256SUMS; auto-published versioned files + `latest.json` (version 3.8.1, sizes/sha256) and aliases on main; live website manifest verified version 3.8.1 and versioned URLs return 200 with matching sizes; previous versioned 3.8.0 files replaced (old builds still on GitHub Releases).
+- Discord updates/website/app 204; Telegram channel + group 200; release notes updated.
