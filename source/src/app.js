@@ -17,8 +17,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.7.1',
-  VERSION_CODE: 13,
+  VERSION_NAME: '3.8.0',
+  VERSION_CODE: 14,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -407,6 +407,27 @@ const U = (() => {
   }
   const online = () => navigator.onLine !== false;
 
+  /* ---------- offline Text-to-Speech (Android bridge) ---------- */
+  let _ttsSeq = 0;
+  const _ttsPending = new Map();
+  window.MC_TTS = (id, b64, err) => {
+    const p = _ttsPending.get(String(id || '')); if (!p) return;
+    _ttsPending.delete(String(id || '')); clearTimeout(p.to);
+    if (err || !b64) p.reject(new Error(err === 'text_too_long' ? 'Script is too long — keep it under 2500 characters per voiceover.' : err === 'tts_not_ready' ? 'Phone TTS engine is not ready. Install/enable Text-to-speech in Android settings and retry.' : 'Voiceover could not be generated (' + (err || 'no audio') + ').'));
+    else p.resolve(b64);
+  };
+  function ttsSpeak(text, opts = {}) {
+    return new Promise((resolve, reject) => {
+      const A = android();
+      if (!A || typeof A.ttsSpeak !== 'function') { reject(new Error('Offline TTS voiceover works in the Android app (APK). On web, use Voiceover recording or your keyboard voice input.')); return; }
+      const id = 'tts' + (++_ttsSeq) + '_' + Date.now();
+      const to = setTimeout(() => { if (_ttsPending.has(id)) { _ttsPending.delete(id); reject(new Error('Voiceover timed out — try shorter text.')); } }, 90000);
+      _ttsPending.set(id, { resolve, reject, to });
+      try { A.ttsSpeak(String(text || ''), String(opts.lang || 'en-IN'), +opts.rate || 1, +opts.pitch || 1, id); }
+      catch (e) { clearTimeout(to); _ttsPending.delete(id); reject(new Error(e.message || 'TTS failed')); }
+    });
+  }
+
   /* ---------- images ---------- */
   function loadImage(src) {
     return new Promise((res, rej) => { const i = new Image(); i.decoding = 'async'; i.onload = () => res(i); i.onerror = () => rej(new Error('image load failed')); i.src = src; });
@@ -439,7 +460,7 @@ const U = (() => {
   return {
     $, $$, h, append, clamp, lerp, round, uid, sleep, nextFrame, timecode, dur, bytes, debounce, throttle, clone,
     hashBlob, hashStr, hostDownloads, isApp, cubicBezier, ease, mulberry32, noise1, hash1, hexToRgb, hexTo01, rgbToHex, isHex,
-    b64ToBytes, bytesToB64, blobToB64, download, shareFile, pickFiles, openLink, keepAwake, exportProgress, exportDoneNotify, tick, backoff, haptic, deviceTier, online,
+    b64ToBytes, bytesToB64, blobToB64, download, shareFile, pickFiles, openLink, keepAwake, exportProgress, exportDoneNotify, ttsSpeak, tick, backoff, haptic, deviceTier, online,
     loadImage, canvas, canvasToBlob, emitter, hasDevanagari, graphemes, wordCount,
   };
 })();
@@ -929,6 +950,9 @@ const Cat = (() => {
     cap_minimal: { name: 'Minimal', text: { font: 'poppins', weight: 500, color: '#FFFFFF', stroke: { w: 0, color: '#000000' }, box: { on: false } }, anim: { in: { id: 'ta_fade_words', dur: 0.15 } }, shadow: true },
     cap_karaoke: { name: 'Karaoke', text: { font: 'poppins', weight: 700, color: '#FFFFFF', stroke: { w: 6, color: '#000000' }, box: { on: false }, hl: '#FBBF24', karaoke: true }, anim: { loop: { id: 'ta_word_highlight' } } },
     cap_outline: { name: 'Outline', text: { font: 'anton', weight: 400, color: '#FBBF24', stroke: { w: 10, color: '#05070C' }, box: { on: false } }, anim: { in: { id: 'ta_slide_up', dur: 0.2 } } },
+    cap_recap_yellow: { name: 'Recap Yellow', text: { font: 'poppins', weight: 800, color: '#FFD400', stroke: { w: 9, color: '#05070C' }, box: { on: false } }, anim: { in: { id: 'ta_pop', dur: 0.2 } } },
+    cap_recap_box: { name: 'Recap Box', text: { font: 'poppins', weight: 700, color: '#FFFFFF', stroke: { w: 0, color: '#000000' }, box: { on: true, color: '#0B1220', op: 0.88, pad: 16, r: 12 } }, anim: { in: { id: 'ta_fade_words', dur: 0.18 } } },
+    cap_chapter: { name: 'Chapter', text: { font: 'anton', weight: 400, color: '#FFFFFF', stroke: { w: 8, color: '#05070C' }, box: { on: false } }, anim: { in: { id: 'ta_slide_up', dur: 0.25 } } },
   };
 
   /* Fonts: family = CSS name used in canvas. Bundled fonts are embedded; others download from jsDelivr (@fontsource) and are cached for offline use. */
@@ -8346,6 +8370,7 @@ const Ed = (() => {
       b('music', 'Music', () => E.addAudioFile()),
       b('sfx', 'SFX', () => E.sfxSheet()),
       b('mic', 'Voiceover', () => E.P.voiceover()),
+      b('sparkles', 'AI Voiceover (TTS)', () => E.P.ttsVoiceover(), 'Offline'),
       b('captions', 'Captions', () => E.captions(), 'AI'),
       pro ? b('shapes', 'Shape', () => E.addShape()) : null,
       pro ? b('square', 'Solid', () => E.addSolid()) : null,
@@ -8357,7 +8382,8 @@ const Ed = (() => {
     const sh = UI.sheet({ title: 'Add audio', body: h('div', { class: 'card list' },
       b('music', 'Music from phone', 'Song or audio file from your phone', () => E.addAudioFile()),
       b('sfx', 'Official library & sound effects', 'Built-in SFX, official drops and your own sounds', () => E.sfxSheet()),
-      b('mic', 'Voiceover', 'Record your own voice', () => E.P.voiceover())) });
+      b('mic', 'Voiceover', 'Record your own voice', () => E.P.voiceover()),
+      b('sparkles', 'AI Voiceover (Text-to-Speech)', 'Type script → Hindi / English voiceover, offline (APK)', () => E.P.ttsVoiceover())) });
   };
   E.sfxSheet = async () => {
     const body = h('div', { class: 'col', style: 'gap:8px' }, h('div', { class: 'row' }, h('div', { class: 'spin' }), h('span', { class: 'muted', text: 'Preparing sounds…' })));
@@ -10551,6 +10577,44 @@ Ed.Timeline = (() => {
         } catch (e) { UI.alert('Voiceover wasn\'t saved', e.message, 'alert', 'err'); }
       }
       api.onClose = () => { if (rec) { cancelled = true; stop(); } else if (stream) stream.getTracks().forEach(t => t.stop()); Player.setVolume(1); };
+    });
+  };
+
+  P.ttsVoiceover = () => {
+    open('AI Voiceover (TTS)', (body, api) => {
+      let lang = KV.get('ttsLang', 'en-IN') || 'en-IN';
+      let rate = 1.0, pitch = 1.0;
+      const ta = h('textarea', { class: 'input', rows: 5, maxlength: 2500, placeholder: 'Type your manhwa recap script / narration here…', 'aria-label': 'Voiceover script' });
+      ta.value = KV.get('ttsText', '') || '';
+      const count = h('div', { class: 't-cap muted', style: 'text-align:right', text: (ta.value.length) + ' / 2500' });
+      ta.addEventListener('input', () => { count.textContent = ta.value.length + ' / 2500'; KV.set('ttsText', ta.value.slice(0, 2500)); });
+      const langSeg = UI.seg([{ value: 'en-IN', label: 'English' }, { value: 'hi-IN', label: 'Hindi' }], lang, (v) => { lang = v; KV.set('ttsLang', v); });
+      const rateS = UI.slider({ name: 'Speed', min: 0.6, max: 1.6, step: 0.1, value: rate, fmt: (v) => (+v).toFixed(1) + '×', onInput: (v) => { rate = +v; } });
+      const pitchS = UI.slider({ name: 'Pitch', min: 0.6, max: 1.5, step: 0.1, value: pitch, fmt: (v) => (+v).toFixed(1), onInput: (v) => { pitch = +v; } });
+      const hint = h('div', { class: 't-cap muted', style: 'line-height:17px', text: 'Uses your phone\'s offline Android Text-to-Speech voices (no internet, no API key). Audio is added at the playhead as a separate Voiceover layer. If Hindi voice is missing, install a Hindi voice in Android Settings → Text-to-speech.' });
+      const note = h('div', { class: 'card', style: 'padding:10px 12px;font-size:12px;line-height:17px;color:var(--muted)', text: 'Tip: Write short sentences/pauses for recap narration. Generate one paragraph at a time to keep timing natural and easy to edit.' });
+      const go = h('button', { class: 'btn primary block', onclick: async () => {
+        const text = ta.value.trim();
+        if (text.length < 2) { UI.toast('Type some script first.', { type: 'warn' }); return; }
+        if (text.length > 2500) { UI.toast('Script is too long — keep under 2500 characters.', { type: 'warn' }); return; }
+        KV.set('ttsText', ta.value); KV.set('ttsLang', lang);
+        const bz = Shell.busy('Generating voiceover…', { progress: true, text: 'Android TTS is speaking your script…' });
+        try {
+          const b64 = await U.ttsSpeak(text, { lang, rate, pitch });
+          bz.set(0.85, 'Saving voiceover audio…');
+          const bytes = U.b64ToBytes(b64);
+          const blob = new Blob([bytes], { type: 'audio/wav' });
+          const n = E.p.layers.filter(l => l.type === 'audio' && /^Voiceover/.test(l.name)).length + 1;
+          const meta = await Media.importFile(new File([blob], 'Voiceover TTS ' + n + '.wav', { type: 'audio/wav' }), { kind: 'audio' });
+          const startAt = Player.time();
+          const l = M.newLayer(E.p, 'audio', { media: meta.hash, srcDur: meta.dur, start: startAt, name: 'Voiceover ' + n + ' (TTS)' });
+          bz.close();
+          E.closePanel();
+          E.addLayer(l);
+          UI.toast('AI Voiceover added — ' + U.dur(meta.dur), { type: 'ok', ms: 2600 });
+        } catch (e) { bz.close(); UI.alert('Voiceover failed', (e && e.message) || 'Could not generate voiceover.', 'alert', 'err'); }
+      } }, ic('sparkles', 'sm'), 'Generate voiceover');
+      body.append(h('div', { class: 'col', style: 'gap:12px' }, UI.field('Script', h('div', { class: 'col', style: 'gap:4px' }, ta, count)), UI.field('Language', langSeg), rateS, pitchS, hint, note, go));
     });
   };
 })();

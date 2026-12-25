@@ -847,3 +847,14 @@ Interpretation — **Object tool = universal layer/object selection & management
 ### R26. v3.7.1 released & verified (2026-12-25)
 - Tag `v3.7.1` workflow run 51744348774 success; assets `MemiMotion-v3.7.1.apk` (5.57 MB), `MemiCut-Lite-v3.7.1.apk` (1.13 MB), `SHA256SUMS.txt`; auto-published to `download/` on main (commit caaa252) with SHA256 matching release assets; live website direct download URLs verified matching updated sizes.
 - Discord updates/website/app 204; Telegram channel updates + group 200; release notes updated with security hardening details.
+
+### R27. v3.8.0 Phase 1 new features + backward compatibility guarantee (2026-12-25)
+- User approved adding all proposed features and required old versions continue working unchanged; new features only in new APKs; users may stay on any version.
+- Added `docs/BACKWARD-COMPATIBILITY.md` policy: no forced updates, old APKs self-contained, no silent OTA, additive-only server/schema changes, old releases kept online, no signing/package changes, project format backward compatible.
+- Added "Older versions — GitHub Releases" link in Download app sheet (alongside direct latest APK buttons).
+- Offline **AI Voiceover (Text-to-Speech)** phase 1:
+  - Android bridge `ttsSpeak(text, lang, rate, pitch, reqId)` using native `TextToSpeech.synthesizeToFile` WAV (no internet/key), UtteranceProgressListener → base64 → `window.MC_TTS` callback; manifest `<queries>` for TTS_SERVICE; TTS shutdown in onDestroy.
+  - JS `U.ttsSpeak()` promise + `P.ttsVoiceover()` panel (script textarea 2500 chars, English/Hindi language seg, speed/pitch sliders, offline note, Generate → Media.importFile WAV → Voiceover audio layer at playhead, named "Voiceover N (TTS)"). Entry points in Add sheet, Audio sheet, and Recap Studio row.
+- Caption styles: added **Recap Yellow**, **Recap Box**, **Chapter** presets (alongside existing 6).
+- Quick win: **Freeze frame** in editor More → Layer for visual layers — captures project frame at playhead via `Exporter.framePng`, imports PNG as image layer (1.2s) at playhead.
+- Version bumped 3.8.0 / versionCode 14.

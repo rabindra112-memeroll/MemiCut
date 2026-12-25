@@ -2868,6 +2868,7 @@ const V3 = (() => {
       h('div', { class: 'card group list', style: 'margin:0 16px' },
         row('book', 'Recap Styles', 'Manhwa Recap · Manhwa Explain · Suspense · Hook Intro', () => Nav.go('quickstyle')),
         row('captions', 'Auto Captions', 'Hinglish / Hindi / English captions with 6 styles', () => AIScreens.captionsFromHub()),
+        row('sparkles', 'AI Voiceover (TTS)', 'Type script → Hindi / English voiceover, offline (in editor)', () => { if (Ed.p) Ed.P.ttsVoiceover(); else { UI.toast('Open a recap project first, then use Audio → AI Voiceover (TTS).', { ms: 3000 }); } }),
         row('beat', 'Beat Sync', 'Auto-cut clips and add effects on music beats', () => AIScreens.beatsFromHub()),
         row('scissors', 'Smart Scene Cut', 'Detect scene changes in an episode and split into clips', () => Nav.go('scenecut')),
         row('sparkles', 'AI Thumbnail Maker', 'Prompt Builder + Gemini thumbnail for your recap', () => Nav.go('thumb')),
@@ -3053,6 +3054,22 @@ const V3 = (() => {
     return { el, mount: render };
   });
 
+  async function freezeFrameLayer() {
+    const l = Ed.layer();
+    if (!l || !M.isVisual(l)) { UI.toast('Select a video or photo layer first.', { type: 'warn' }); return; }
+    const p = Ed.p, t = Player.time();
+    const bz = Shell.busy('Creating freeze frame…', { progress: true });
+    try {
+      const blob = await Exporter.framePng(p, t);
+      const meta = await Media.importFile(new File([blob], 'freeze-frame.png', { type: 'image/png' }), { kind: 'image' });
+      const nl = M.newLayer(p, 'image', { media: meta.hash, start: t, dur: 1.2, name: 'Freeze frame' });
+      nl.fit = 'fill';
+      bz.close();
+      Ed.addLayer(nl);
+      UI.toast('Freeze frame added at playhead (1.2s)', { type: 'ok' });
+    } catch (e) { bz.close(); UI.alert('Freeze frame failed', (e && e.message) || 'Could not create freeze frame.', 'alert', 'err'); }
+  }
+
   /* =================================================================
      COMPACT EDITOR TOOLBAR — daily tools up front, the rest in "More"
      ================================================================= */
@@ -3111,6 +3128,7 @@ const V3 = (() => {
       const dis = { disabled: lk };
       section('Layer', [
         ['move', 'Move', () => P.transform(), dis], !LITE ? ['layers', 'Object', () => openObjectPanel(), {}] : null,
+        ['image', 'Freeze frame', () => freezeFrameLayer(), dis],
         ['scissors', 'Split', () => E.splitSel(), dis], ['dup', 'Duplicate', () => E.duplicateSel(), dis],
         (t === 'video' || t === 'image' || t === 'audio') ? ['replace', 'Replace', () => E.replaceMedia(), dis] : null,
       ]);

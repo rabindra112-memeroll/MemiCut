@@ -16,6 +16,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowManager;
@@ -33,9 +35,15 @@ import android.widget.Toast;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * MemiCut Lite / Memi Motion Android wrapper.
@@ -55,6 +63,10 @@ public class MainActivity extends Activity {
     private boolean pageLoaded = false;
     private boolean pendingOpenExport = false;
     private volatile boolean appVisible = true;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+    private final List<Runnable> ttsPending = new ArrayList<>();
+    private final Map<String, File> ttsFiles = new HashMap<>();
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -136,6 +148,36 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Offline Text-to-Speech engine for AI Voiceover (uses phone's installed TTS voices; no internet/key).
+        try {
+            tts = new TextToSpeech(this, status -> {
+                ttsReady = (status == TextToSpeech.SUCCESS);
+                if (ttsReady) {
+                    try {
+                        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                            @Override public void onStart(String utteranceId) { }
+                            @Override public void onDone(String utteranceId) {
+                                File f = ttsFiles.remove(utteranceId);
+                                if (f == null) return;
+                                try {
+                                    byte[] bytes = readAllBytes(f);
+                                    f.delete();
+                                    sendTtsResult(utteranceId, Base64.encodeToString(bytes, Base64.NO_WRAP), "");
+                                } catch (Exception e) { try { f.delete(); } catch (Exception e2) { } sendTtsResult(utteranceId, "", "read_failed"); }
+                            }
+                            @Override public void onError(String utteranceId) {
+                                File f = ttsFiles.remove(utteranceId);
+                                if (f != null) { try { f.delete(); } catch (Exception e) { } }
+                                sendTtsResult(utteranceId, "", "tts_error");
+                            }
+                        });
+                    } catch (Exception e) { }
+                }
+                List<Runnable> q = new ArrayList<>(ttsPending); ttsPending.clear();
+                runOnUiThread(() -> { for (Runnable r : q) { try { r.run(); } catch (Exception e) { } } });
+            });
+        } catch (Exception e) { tts = null; }
+
         Intent startIntent = getIntent();
         if (startIntent != null && startIntent.getBooleanExtra("open_export", false)) pendingOpenExport = true;
         handleShareIntent(startIntent);
@@ -214,6 +256,21 @@ public class MainActivity extends Activity {
             } catch (Exception e) { }
         }).start();
     }
+    private byte[] readAllBytes(File f) throws Exception {
+        try (FileInputStream in = new FileInputStream(f)) {
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[65536]; int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            return bos.toByteArray();
+        }
+    }
+
+    private void sendTtsResult(final String reqId, final String b64, final String err) {
+        if (web == null) return;
+        final String js = "window.MC_TTS && window.MC_TTS(" + JSONObject.quote(reqId == null ? "" : reqId) + "," + JSONObject.quote(b64 == null ? "" : b64) + "," + JSONObject.quote(err == null ? "" : err) + ")";
+        runOnUiThread(() -> { try { web.evaluateJavascript(js, null); } catch (Exception e) { } });
+    }
+
     private void deliverShared() {
         if (pageLoaded && pendingSharedJson != null && web != null) {
             final String json = pendingSharedJson; pendingSharedJson = null;
@@ -253,6 +310,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         flushEditing();
+        try { if (tts != null) { tts.stop(); tts.shutdown(); tts = null; } } catch (Exception e) { }
         try { if (web != null) { web.removeJavascriptInterface("MemiCutAndroid"); web.destroy(); } } catch (Exception e) { }
         super.onDestroy();
     }
@@ -354,6 +412,33 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void toast(final String msg) {
             runOnUiThread(() -> Toast.makeText(MainActivity.this, msg == null ? "" : msg, Toast.LENGTH_SHORT).show());
+        }
+
+        @JavascriptInterface public void ttsSpeak(final String text, final String lang, final float rate, final float pitch, final String reqId) {
+            if (text == null || text.trim().isEmpty() || reqId == null) { sendTtsResult(reqId == null ? "" : reqId, "", "empty_text"); return; }
+            if (text.length() > 2500) { sendTtsResult(reqId, "", "text_too_long"); return; }
+            final String t = text.trim();
+            final String rid = reqId;
+            Runnable job = () -> runOnUiThread(() -> {
+                try {
+                    if (tts == null || !ttsReady) { sendTtsResult(rid, "", "tts_not_ready"); return; }
+                    Locale loc = Locale.forLanguageTag(lang == null || lang.trim().isEmpty() ? "en-IN" : lang.trim());
+                    int av = tts.setLanguage(loc);
+                    if (av == TextToSpeech.LANG_MISSING_DATA || av == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        loc = Locale.forLanguageTag("en-IN");
+                        av = tts.setLanguage(loc);
+                        if (av == TextToSpeech.LANG_MISSING_DATA || av == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.US);
+                    }
+                    tts.setSpeechRate(Math.max(0.5f, Math.min(2.0f, rate <= 0 ? 1.0f : rate)));
+                    tts.setPitch(Math.max(0.5f, Math.min(2.0f, pitch <= 0 ? 1.0f : pitch)));
+                    File out = new File(getCacheDir(), "tts_" + rid.replaceAll("[^A-Za-z0-9_]", "_") + ".wav");
+                    if (out.exists()) out.delete();
+                    ttsFiles.put(rid, out);
+                    int r = tts.synthesizeToFile(t, null, out, rid);
+                    if (r != TextToSpeech.SUCCESS) { ttsFiles.remove(rid); try { out.delete(); } catch (Exception e) { } sendTtsResult(rid, "", "synth_failed"); }
+                } catch (Exception e) { sendTtsResult(rid, "", "tts_exception"); }
+            });
+            if (!ttsReady) ttsPending.add(job); else job.run();
         }
 
         @JavascriptInterface public String getEdition() { return BuildConfig.EDITION; }

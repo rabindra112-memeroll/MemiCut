@@ -195,7 +195,8 @@ const NextFeatures = (() => {
       h('div', { class: 't-cap muted', style: 'line-height:17px', text: 'Direct APK download from MemiCut website (no GitHub redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.' }),
       opt('sparkles', 'Memi Motion — Full', '~5.4 MB', 'All-in-one editor: Pro + Motion modes, Motion Lab, XML/CC importer, BG Remover, Upscaler, Retouch, AI Photo Edits, all AM/CapCut packs.', mUrl, true),
       opt('book', 'MemiCut Lite — Basic', '~1.1 MB', 'Fast & light for manhwa recap & explanation videos: Recap Studio, Auto Captions, Recap FX, Photo Editor, templates & light packs.', lUrl, false),
-      h('div', { class: 't-cap muted', style: 'text-align:center;padding-top:2px', text: 'Both apps work offline · no login · no watermark.' })) });
+      h('div', { class: 't-cap muted', style: 'text-align:center;padding-top:2px', text: 'Both apps work offline · no login · no watermark.' }),
+      h('button', { class: 'link', style: 'align-self:center;min-height:34px;font-size:12px;color:var(--secondary)', onclick: () => { try { sh && sh.close(); } catch (e) { } setTimeout(() => U.openLink(CONFIG.GITHUB_RELEASES), 80); } }, 'Older versions — GitHub Releases')) });
   }
   function sha256Hex(buf) {
     if (!(crypto && crypto.subtle)) return Promise.reject(new Error('SHA-256 verification is not available in this browser.'));
