@@ -17,8 +17,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.6.0',
-  VERSION_CODE: 11,
+  VERSION_NAME: '3.7.0',
+  VERSION_CODE: 12,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -51,6 +51,8 @@ const CONFIG = {
     discord: 'https://discord.gg/PFaAyBzNzb',
     telegram: 'https://t.me/MemiCutUpdates',
     telegramChat: 'https://t.me/+3r-lhJDE7ksxMjk1',
+    apkMotion: 'https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk',
+    apkLite: 'https://rabindra112-memeroll.github.io/MemiCut/download/MemiCut-Lite.apk',
     email: '',
   },
 
@@ -7646,6 +7648,7 @@ const AIScreens = (() => {
         ...group('Help', [
           li('youtube', 'Tutorials', 'How to use MemiCut', null, () => U.openLink(CONFIG.TUTORIAL_URL)),
           li('book', 'Replay intro', '', null, () => Nav.go('onboarding', { replay: true })),
+          li('download', 'Download app (APK)', 'Memi Motion full or MemiCut Lite — direct download', null, () => { if (window.NextFeatures && NextFeatures.openDownloadSheet) NextFeatures.openDownloadSheet(); }),
           li('refresh', 'Check for updates', 'Current version ' + CONFIG.VERSION_NAME, null, () => Nav.go('updates')),
         ]),
         ...group('About', [

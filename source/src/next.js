@@ -179,6 +179,24 @@ const NextFeatures = (() => {
   function otaMeta() { return KV.get('otaMeta', null); }
   function bundleVersion() { const m = otaMeta(); return m && m.version ? m.version : CONFIG.VERSION_NAME; }
   function bundleLabel() { const m = otaMeta(); return m && m.version ? ('Downloaded OTA (v' + m.version + ')') : ('Built-in (v' + CONFIG.VERSION_NAME + ')'); }
+  function openDownloadSheet() {
+    let sh = null;
+    const openApk = (label, url) => {
+      try { Diag.add('download', 'Opened direct APK download', label + ' · ' + url); } catch (e) { }
+      U.openLink(url);
+    };
+    const opt = (icon, title, size, sub, url, primary) => h('button', { class: 'download-opt' + (primary ? ' primary' : ''), onclick: () => { try { sh && sh.close(); } catch (e) { } setTimeout(() => openApk(title, url), 80); } },
+      h('div', { class: 'do-top' }, h('div', { class: 'do-ic' }, ic(icon, 'sm')), h('div', { class: 'do-t', text: title }), h('span', { class: 'do-meta', text: size })),
+      h('div', { class: 'do-s', text: sub }),
+      h('div', { class: 'do-cta', text: 'Download APK  ↓' }));
+    const mUrl = (CONFIG.LINKS && CONFIG.LINKS.apkMotion) || 'https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk';
+    const lUrl = (CONFIG.LINKS && CONFIG.LINKS.apkLite) || 'https://rabindra112-memeroll.github.io/MemiCut/download/MemiCut-Lite.apk';
+    sh = UI.sheet({ title: 'Download app', body: h('div', { class: 'col', style: 'gap:10px' },
+      h('div', { class: 't-cap muted', style: 'line-height:17px', text: 'Direct APK download from MemiCut website (no GitHub redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.' }),
+      opt('sparkles', 'Memi Motion — Full', '~5.4 MB', 'All-in-one editor: Pro + Motion modes, Motion Lab, XML/CC importer, BG Remover, Upscaler, Retouch, AI Photo Edits, all AM/CapCut packs.', mUrl, true),
+      opt('book', 'MemiCut Lite — Basic', '~1.1 MB', 'Fast & light for manhwa recap & explanation videos: Recap Studio, Auto Captions, Recap FX, Photo Editor, templates & light packs.', lUrl, false),
+      h('div', { class: 't-cap muted', style: 'text-align:center;padding-top:2px', text: 'Both apps work offline · no login · no watermark.' })) });
+  }
   function sha256Hex(buf) {
     if (!(crypto && crypto.subtle)) return Promise.reject(new Error('SHA-256 verification is not available in this browser.'));
     return crypto.subtle.digest('SHA-256', buf).then(d => Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, '0')).join(''));
@@ -342,6 +360,7 @@ const NextFeatures = (() => {
           h('div', { class: 'wordmark', style: 'font-size:26px', html: CONFIG.IS_LITE ? 'Memi<b>Cut</b> <span class="badge accent">Lite</span>' : 'Memi&nbsp;<b>Motion</b>' }),
           h('div', { class: 'muted', text: CONFIG.APP_TAGLINE }),
           h('span', { class: 'badge dim' }, 'Version ' + CONFIG.VERSION_NAME + ' (' + CONFIG.VERSION_CODE + ')')),
+        h('div', { class: 'pad', style: 'padding:4px 16px 6px' }, h('button', { class: 'btn primary block', onclick: openDownloadSheet }, ic('download', 'sm'), 'Download app (APK)')),
         h('div', { class: 'group-h', text: 'Community' }),
         h('div', { class: 'card group list' },
           linkRow('youtube', 'YouTube — Main channel', '@gunxplains · subscribe', CONFIG.LINKS.youtube),
@@ -804,7 +823,7 @@ const NextFeatures = (() => {
   }
 
   return {
-    boot, checkAppUpdate, checkOtaUpdate, downloadOta, runOtaCheck, exportDone, exportLogs, buildLogsText, parseCaptionText, srtTime, importCaptionFile, exportCaptionFile, installCaptionOverride,
+    boot, checkAppUpdate, checkOtaUpdate, downloadOta, runOtaCheck, openDownloadSheet, exportDone, exportLogs, buildLogsText, parseCaptionText, srtTime, importCaptionFile, exportCaptionFile, installCaptionOverride,
     cmpVer, bundleLabel, otaMeta, latestStableRelease, cacheStats, buildBackup, redact, openBugReport
   };
 })();

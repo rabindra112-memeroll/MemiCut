@@ -246,3 +246,13 @@ body { letter-spacing: -0.005em; }
 .recap-step { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; line-height: 19px; color: var(--muted); }
 .recap-step:last-child { border-bottom: none; padding-bottom: 2px; }
 .recap-step b { width: 22px; height: 22px; border-radius: 50%; background: var(--primary-tint); color: var(--secondary); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; flex: none; margin-top: 1px; }
+
+/* About download sheet (v3.7.0) */
+.download-opt { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 14px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); color: var(--text); text-align: left; }
+.download-opt.primary { border-color: var(--primary); background: var(--primary-tint); }
+.download-opt .do-top { display: flex; align-items: center; gap: 10px; width: 100%; }
+.download-opt .do-ic { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); display: flex; align-items: center; justify-content: center; color: var(--secondary); flex: none; }
+.download-opt .do-t { font-size: 14px; font-weight: 700; line-height: 18px; }
+.download-opt .do-meta { margin-left: auto; font-size: 11px; font-weight: 700; color: var(--secondary); white-space: nowrap; }
+.download-opt .do-s { font-size: 12px; color: var(--muted); line-height: 17px; }
+.download-opt .do-cta { font-size: 12px; font-weight: 700; color: var(--secondary); margin-top: 2px; }

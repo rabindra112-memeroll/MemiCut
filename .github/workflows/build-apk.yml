@@ -95,6 +95,22 @@ jobs:
           draft: false
           prerelease: false
 
+      - name: Publish latest APKs for direct website download
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          mkdir -p /tmp/memicut-apk
+          cp dist/MemiMotion-v*.apk /tmp/memicut-apk/MemiMotion.apk
+          cp dist/MemiCut-Lite-v*.apk /tmp/memicut-apk/MemiCut-Lite.apk
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          mkdir -p download
+          cp /tmp/memicut-apk/MemiMotion.apk download/MemiMotion.apk
+          cp /tmp/memicut-apk/MemiCut-Lite.apk download/MemiCut-Lite.apk
+          git add download/MemiMotion.apk download/MemiCut-Lite.apk
+          if git diff --cached --quiet; then echo "No APK changes to publish"; else git commit -m "Publish latest APK files for direct website download [skip ci]"; git push origin main; fi
+
       - name: Read release highlights for Discord
         if: startsWith(github.ref, 'refs/tags/v')
         env:

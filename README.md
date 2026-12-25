@@ -57,7 +57,16 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.6.0
+## ✨ What's new in v3.7.0
+
+**v3.7.0 — Direct APK download from About / Settings:**
+- **Download app (APK) button** added in **About** and **Settings → About** in both Memi Motion and MemiCut Lite.
+- Tapping it opens a clean **Download app** sheet with 2 options:
+  - **Memi Motion — Full (~5.4 MB)** — all-in-one full editor
+  - **MemiCut Lite — Basic (~1.1 MB)** — fast manhwa recap editor
+- Both download **directly from the MemiCut website** (`/download/MemiMotion.apk` and `/download/MemiCut-Lite.apk`) — **no GitHub redirect** for the APK download. Also works inside the APK via the native browser/download bridge.
+- Release CI now copies every new stable APK to `download/` on `main` automatically so the direct links always point to the latest version.
+- Includes install note: install over the old app (don't uninstall) to keep projects, videos and edits safe.
 
 **v3.6.0 — MemiCut Lite is now a basic Manhwa Recap editor; Memi Motion stays all-in-one:**
 - **Lite → basic editor only** — Basic (Simple) editing mode in Lite; Pro/Motion mode toggle removed. Lite keeps cutting, text, audio/voiceover, speed, effects, filters, transitions, stickers, templates and export.
@@ -182,7 +191,8 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.6.0.apk` (~5.4 MB) and `MemiCut-Lite-v3.6.0.apk` (~1.1 MB) (built by Actions).
+  - Latest stable release: `MemiMotion-v3.7.0.apk` (~5.4 MB) and `MemiCut-Lite-v3.7.0.apk` (~1.1 MB) (built by Actions).
+  - Direct website downloads (no GitHub redirect): https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk and /download/MemiCut-Lite.apk
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
 - **Gemini**: bring your own free key (`AQ.…` auth key or legacy `AIza…`) in Settings → AI. Stored only on device. Image generation availability depends on your key/free quota; Prompt Builder always works offline.
