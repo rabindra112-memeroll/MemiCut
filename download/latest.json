@@ -1,10 +1,10 @@
 {
-  "version": "3.9.0",
-  "motion": "download/MemiMotion-v3.9.0.apk",
-  "lite": "download/MemiCut-Lite-v3.9.0.apk",
-  "motion_sha256": "a4f0f038ad58e1f84c76a3664e856833afcf13e557d2dcbe5e0b9a52a089a8f4",
-  "lite_sha256": "7da8b8f43e566aba4243b331b516153a04121913ffb830f2955cded5f3ca6658",
-  "motion_size": 5636099,
-  "lite_size": 3812782,
-  "updated_at": "2026-12-25T08:43:03.281751Z"
+  "version": "3.9.1",
+  "motion": "download/MemiMotion-v3.9.1.apk",
+  "lite": "download/MemiCut-Lite-v3.9.1.apk",
+  "motion_sha256": "09b32f0b773eef9ea46508f8c6f771a0aa08458581cd3d88dd9ad5362ecd21d0",
+  "lite_sha256": "85685d9e906fc220eede28c891d3ed1b425fe42816e5d08834a710695c1a674a",
+  "motion_size": 5636223,
+  "lite_size": 3812906,
+  "updated_at": "2026-12-25T09:04:33.633139Z"
 }
