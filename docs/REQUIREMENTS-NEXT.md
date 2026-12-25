@@ -903,3 +903,8 @@ Interpretation — **Object tool = universal layer/object selection & management
   - Editor More tools (no layer selected) Studio section now includes Remove BG, Remove text, Idea Finder in both editions (so they are reachable from the main More sheet, not only on selected image layers).
   - Memi Motion Home More tools hub also includes Remove Text.
 - Version 3.9.1 / versionCode 18. Note for user: screenshots showing old Recap Studio without new rows are v3.8.2 or older; must install v3.9.0+ APK.
+
+### R35. v3.9.1 released & verified (2026-12-25)
+- Tag `v3.9.1` workflow run 51759737621 success; assets `MemiMotion-v3.9.1.apk` (5.64 MB), `MemiCut-Lite-v3.9.1.apk` (3.81 MB), SHA256SUMS; auto-published versioned files + latest.json (version 3.9.1) on main; live manifest verified 3.9.1.
+- Discord updates/website/app 204; Telegram channel + group 200; release notes updated.
+- Playwright verified: Recap Studio AI Voiceover from hub opens project picker → editor → TTS panel; editor More tools Studio shows Remove BG / Remove text / Idea Finder; version 3.9.1, 0 errors.
