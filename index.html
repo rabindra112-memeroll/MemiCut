@@ -1009,8 +1009,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.8.2',
-  VERSION_CODE: 16,
+  VERSION_NAME: '3.9.0',
+  VERSION_CODE: 17,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -9146,8 +9146,8 @@ const AIScreens = (() => {
       const hubCards = [
         card('bulb', 'Idea Finder', 'Online', 'Paste your script → get an edit idea, effect, SFX and a ready project for every line.', () => Nav.go('idea')),
         card('captions', 'Auto Captions', 'Online', 'Captions in Hinglish, Hindi or English — word timing and 6 styles.', captionsFromHub),
+        card('wand', 'Background Remover', 'Offline', 'Remove a photo\'s background in one tap. Fine-tune with the brush.', () => Nav.go('bgremove')),
         ...(IS_LITE ? [] : [
-          card('wand', 'Background Remover', 'Offline', 'Remove a photo\'s background in one tap. Fine-tune with the brush.', () => Nav.go('bgremove')),
           card('upscale', 'Image Upscaler', 'Offline', 'Make photos 2× or 4× sharper and bigger.', () => Nav.go('upscale')),
         ]),
         card('beat', 'Beat Sync', 'Offline', 'Find music beats, then auto-cut and add effects on the beat.', beatsFromHub),
@@ -9592,11 +9592,6 @@ const AIScreens = (() => {
     return {
       el,
       async mount() {
-        if (IS_LITE) {
-          holder.innerHTML = ''; controls.innerHTML = ''; el.querySelectorAll('.row.pad').forEach(x => x.remove());
-          holder.appendChild(UI.empty('sparkles', 'BG Remover (offline AI) is included in Memi Motion. MemiCut Lite skips the 3 MB AI model so the app stays small and fast.', h('button', { class: 'btn secondary', onclick: () => Nav.back() }, 'Back')));
-          return;
-        }
         if (params.hash) { const im = await Media.bitmap(params.hash); if (im) { load(im); return; } }
         holder.appendChild(UI.empty('wand', 'Choose a photo — AI finds the subject and removes the background. No internet needed.', h('button', { class: 'btn primary', onclick: pick }, ic('image'), 'Choose photo')));
       },
@@ -9711,6 +9706,282 @@ const AIScreens = (() => {
         stage.appendChild(UI.empty('upscale', 'Choose a photo — AI makes it 2× or 4× sharper. No internet needed.', h('button', { class: 'btn primary', onclick: pick }, ic('image'), 'Choose photo')));
       },
       onBack() { if (ctl) { ctl.abort(); return false; } },
+    };
+  });
+
+  /* =================================================================
+     REMOVE TEXT / SPEECH BUBBLE — offline brush-select + smart fill (both editions)
+     ================================================================= */
+  Nav.register('removetext', (params = {}) => {
+    let W = 0, H = 0, work = null, sel = null, tinted = null, undoStack = [], drawing = false, lastPt = null, brush = 46;
+    const stage = h('div', { class: 'toolstage checker' });
+    const holder = h('div', { style: 'display:flex;max-width:100%' });
+    stage.appendChild(holder);
+    const view = h('canvas', { 'aria-label': 'Remove text canvas', style: 'max-width:100%;max-height:46vh;width:auto;height:auto;display:block;border-radius:12px;touch-action:none;box-shadow:0 10px 30px rgba(0,0,0,.35)' });
+    const controls = h('div', { class: 'col', style: 'gap:12px;padding:0 16px 12px' });
+    const pickBtn = h('button', { class: 'btn secondary', onclick: () => pick() }, ic('image', 'sm'), 'Choose panel');
+    const saveBtn = h('button', { class: 'btn secondary grow', onclick: () => save() }, ic('download', 'sm'), 'Save PNG');
+    const applyBtn = params.layerId ? h('button', { class: 'btn primary grow', onclick: () => apply() }, ic('check', 'sm'), 'Apply') : null;
+    const footer = h('div', { class: 'row pad', style: 'flex:none;padding-top:8px;padding-bottom:calc(12px + var(--sab))' }, pickBtn, saveBtn, applyBtn);
+    const el = h('div', null, UI.topbar('Remove Text / Bubble'), h('div', { class: 'scroll' }, stage, controls), footer);
+
+    async function pick() {
+      const fs = await U.pickFiles('image/*', false); if (!fs.length) return;
+      const url = URL.createObjectURL(fs[0]);
+      try { const img = await U.loadImage(url); setImage(img); }
+      catch (e) { UI.alert('Could not open photo', e.message || 'Try JPG or PNG.', 'alert', 'err'); }
+      finally { URL.revokeObjectURL(url); }
+    }
+    function setImage(img) {
+      const maxSide = 1800;
+      const sc = Math.min(1, maxSide / Math.max(img.width || img.naturalWidth || 1, img.height || img.naturalHeight || 1));
+      W = Math.max(2, Math.round((img.width || img.naturalWidth || 1) * sc));
+      H = Math.max(2, Math.round((img.height || img.naturalHeight || 1) * sc));
+      work = U.canvas(W, H); work.getContext('2d').drawImage(img, 0, 0, W, H);
+      sel = U.canvas(W, H); tinted = U.canvas(W, H);
+      view.width = W; view.height = H;
+      undoStack = [];
+      holder.innerHTML = ''; holder.appendChild(view);
+      bindPointer(); renderControls(); updateTint(); draw();
+    }
+    function updateTint() {
+      if (!tinted || !sel) return;
+      const x = tinted.getContext('2d');
+      x.clearRect(0, 0, W, H); x.drawImage(sel, 0, 0);
+      x.globalCompositeOperation = 'source-in'; x.fillStyle = '#FF4D6D'; x.fillRect(0, 0, W, H);
+      x.globalCompositeOperation = 'source-over';
+    }
+    function draw() {
+      if (!work) return;
+      const x = view.getContext('2d');
+      x.clearRect(0, 0, W, H); x.drawImage(work, 0, 0);
+      x.globalAlpha = 0.48; x.drawImage(tinted, 0, 0); x.globalAlpha = 1;
+    }
+    function toImg(e) {
+      const r = view.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / Math.max(1, r.width) * W, y: (e.clientY - r.top) / Math.max(1, r.height) * H, scale: W / Math.max(1, r.width) };
+    }
+    let pointerBound = false;
+    function bindPointer() {
+      if (pointerBound) return; pointerBound = true;
+      view.addEventListener('pointerdown', (e) => {
+        if (!work) return;
+        drawing = true; try { view.setPointerCapture(e.pointerId); } catch (er) { }
+        const p = toImg(e); lastPt = p; paint(p, p);
+      });
+      view.addEventListener('pointermove', (e) => {
+        if (!drawing || !work) return;
+        const p = toImg(e); paint(lastPt || p, p); lastPt = p;
+      });
+      const end = () => { drawing = false; lastPt = null; };
+      view.addEventListener('pointerup', end); view.addEventListener('pointercancel', end);
+    }
+    function paint(a, b) {
+      const x = sel.getContext('2d');
+      const lw = Math.max(2, brush * (b.scale || 1));
+      x.strokeStyle = '#fff'; x.fillStyle = '#fff'; x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke();
+      x.beginPath(); x.arc(b.x, b.y, lw / 2, 0, Math.PI * 2); x.fill();
+      updateTint(); draw();
+    }
+    function snapshotWork() {
+      if (!work) return;
+      const c = U.canvas(W, H); c.getContext('2d').drawImage(work, 0, 0);
+      undoStack.push(c); if (undoStack.length > 4) undoStack.shift();
+    }
+    function clearSel() { if (!sel) return; sel.getContext('2d').clearRect(0, 0, W, H); updateTint(); draw(); }
+    function undo() {
+      if (!undoStack.length) { clearSel(); return; }
+      const c = undoStack.pop();
+      work.getContext('2d').clearRect(0, 0, W, H);
+      work.getContext('2d').drawImage(c, 0, 0);
+      clearSel(); draw(); UI.toast('Undone', { ms: 900 });
+    }
+    function autoDetectBubbles() {
+      if (!work) return;
+      const s = Math.min(1, 900 / Math.max(W, H));
+      const sw = Math.max(1, Math.round(W * s)), sh = Math.max(1, Math.round(H * s));
+      const sm = U.canvas(sw, sh), sx = sm.getContext('2d', { willReadFrequently: true });
+      sx.drawImage(work, 0, 0, sw, sh);
+      const sd = sx.getImageData(0, 0, sw, sh).data;
+      const white = new Uint8Array(sw * sh);
+      for (let i = 0; i < sw * sh; i++) {
+        const r = sd[i * 4], g = sd[i * 4 + 1], b = sd[i * 4 + 2];
+        if (r > 218 && g > 218 && b > 218 && Math.max(r, g, b) - Math.min(r, g, b) < 34) white[i] = 1;
+      }
+      const vis = new Uint8Array(sw * sh), maskSmall = new Uint8Array(sw * sh);
+      let bubbles = 0;
+      const stack = [];
+      for (let start = 0; start < sw * sh; start++) {
+        if (!white[start] || vis[start]) continue;
+        stack.length = 0; stack.push(start); vis[start] = 1;
+        const pix = []; let minx = sw, maxx = 0, miny = sh, maxy = 0, touch = false;
+        while (stack.length) {
+          const p = stack.pop(); pix.push(p);
+          const x = p % sw, y = (p - x) / sw;
+          if (x < 3 || y < 3 || x > sw - 4 || y > sh - 4) touch = true;
+          if (x < minx) minx = x; if (x > maxx) maxx = x; if (y < miny) miny = y; if (y > maxy) maxy = y;
+          if (x > 0 && white[p - 1] && !vis[p - 1]) { vis[p - 1] = 1; stack.push(p - 1); }
+          if (x < sw - 1 && white[p + 1] && !vis[p + 1]) { vis[p + 1] = 1; stack.push(p + 1); }
+          if (y > 0 && white[p - sw] && !vis[p - sw]) { vis[p - sw] = 1; stack.push(p - sw); }
+          if (y < sh - 1 && white[p + sw] && !vis[p + sw]) { vis[p + sw] = 1; stack.push(p + sw); }
+        }
+        const area = sw * sh;
+        const cnt = pix.length;
+        if (touch || cnt < area * 0.00035 || cnt > area * 0.20) continue;
+        // need dark ink/border pixels inside bounding box
+        let dark = 0;
+        for (let y = miny; y <= maxy; y++) for (let x = minx; x <= maxx; x++) {
+          const q = y * sw + x;
+          if (white[q]) continue;
+          const lum = 0.299 * sd[q * 4] + 0.587 * sd[q * 4 + 1] + 0.114 * sd[q * 4 + 2];
+          if (lum < 135) dark++;
+        }
+        if (dark < 6) continue;
+        const bw = maxx - minx + 1, bh = maxy - miny + 1;
+        if (bw < 8 || bh < 8) continue;
+        // Select the whole bubble area (ellipse + small margin) so text, outline & tail are removed together
+        const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2;
+        const rx = Math.max(3, (maxx - minx + 1) / 2 * 1.12 + 2), ry = Math.max(3, (maxy - miny + 1) / 2 * 1.12 + 2);
+        const yA = Math.max(0, Math.floor(cy - ry)), yB = Math.min(sh - 1, Math.ceil(cy + ry));
+        const xA = Math.max(0, Math.floor(cx - rx)), xB = Math.min(sw - 1, Math.ceil(cx + rx));
+        for (let yy = yA; yy <= yB; yy++) for (let xx = xA; xx <= xB; xx++) {
+          const dxn = (xx - cx) / rx, dyn = (yy - cy) / ry;
+          if (dxn * dxn + dyn * dyn <= 1) maskSmall[yy * sw + xx] = 1;
+        }
+        bubbles++;
+      }
+      if (!bubbles) { UI.toast('No white bubbles auto-detected — brush over the dialogue/bubble manually.', { type: 'warn', ms: 2800 }); return; }
+      const mc = U.canvas(sw, sh), mx = mc.getContext('2d');
+      const id = mx.createImageData(sw, sh);
+      for (let i = 0; i < sw * sh; i++) if (maskSmall[i]) { id.data[i * 4] = 255; id.data[i * 4 + 1] = 255; id.data[i * 4 + 2] = 255; id.data[i * 4 + 3] = 255; }
+      mx.putImageData(id, 0, 0);
+      const sx2 = sel.getContext('2d'); sx2.imageSmoothingEnabled = true; sx2.imageSmoothingQuality = 'high';
+      sx2.drawImage(mc, 0, 0, W, H);
+      updateTint(); draw();
+      UI.toast(bubbles + ' bubble' + (bubbles > 1 ? 's' : '') + ' selected — brush to adjust, then “Erase selected”.', { type: 'ok', ms: 2800 });
+    }
+    function eraseSelected() {
+      if (!work) return;
+      const sd = sel.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, W, H).data;
+      const mask = new Uint8Array(W * H); let count = 0;
+      for (let i = 0; i < W * H; i++) if (sd[i * 4 + 3] > 25) { mask[i] = 1; count++; }
+      if (!count) { UI.toast('Select the dialogue text or bubble first (brush or Auto-detect).', { type: 'warn' }); return; }
+      snapshotWork();
+      const wctx = work.getContext('2d', { willReadFrequently: true });
+      const img = wctx.getImageData(0, 0, W, H), d = img.data;
+      const orig = new Uint8ClampedArray(d);
+      const hFilled = new Uint8Array(W * H);
+      // horizontal interpolation per run
+      for (let y = 0; y < H; y++) {
+        let x = 0;
+        while (x < W) {
+          if (!mask[y * W + x]) { x++; continue; }
+          const x0 = x; while (x < W && mask[y * W + x]) x++;
+          const x1 = x; // [x0,x1)
+          const hasL = x0 > 0, hasR = x1 < W;
+          if (!hasL && !hasR) continue;
+          const li = (y * W + x0 - 1) * 4, ri = (y * W + x1) * 4;
+          for (let xx = x0; xx < x1; xx++) {
+            const t = (xx - x0 + 1) / (x1 - x0 + 1);
+            const idx = (y * W + xx) * 4;
+            for (let c = 0; c < 3; c++) {
+              const lc = hasL ? orig[li + c] : orig[ri + c];
+              const rc = hasR ? orig[ri + c] : orig[li + c];
+              d[idx + c] = lc + (rc - lc) * t;
+            }
+            hFilled[y * W + xx] = 1;
+          }
+        }
+      }
+      // vertical interpolation per run + merge
+      for (let x = 0; x < W; x++) {
+        let y = 0;
+        while (y < H) {
+          if (!mask[y * W + x]) { y++; continue; }
+          const y0 = y; while (y < H && mask[y * W + x]) y++;
+          const y1 = y;
+          const hasU = y0 > 0, hasD = y1 < H;
+          if (!hasU && !hasD) continue;
+          const ui = ((y0 - 1) * W + x) * 4, di = (y1 * W + x) * 4;
+          for (let yy = y0; yy < y1; yy++) {
+            const t = (yy - y0 + 1) / (y1 - y0 + 1);
+            const idx = (yy * W + x) * 4;
+            for (let c = 0; c < 3; c++) {
+              const uc = hasU ? orig[ui + c] : orig[di + c];
+              const dc = hasD ? orig[di + c] : orig[ui + c];
+              const v = uc + (dc - uc) * t;
+              d[idx + c] = hFilled[yy * W + x] ? Math.round((d[idx + c] + v) / 2) : Math.round(v);
+            }
+          }
+        }
+      }
+      // smooth seams inside masked region (2 passes)
+      for (let pass = 0; pass < 2; pass++) {
+        const tmp = new Uint8ClampedArray(d);
+        for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+          if (!mask[y * W + x]) continue;
+          const idx = (y * W + x) * 4;
+          for (let c = 0; c < 3; c++) {
+            const a = tmp[idx - 4 + c], b = tmp[idx + 4 + c], u = tmp[idx - W * 4 + c], v = tmp[idx + W * 4 + c];
+            d[idx + c] = Math.round((tmp[idx + c] * 2 + a + b + u + v) / 6);
+          }
+        }
+      }
+      wctx.putImageData(img, 0, 0);
+      clearSel(); draw();
+      UI.toast('Dialogue / bubble removed ✓', { type: 'ok', ms: 1800 });
+    }
+    function renderControls() {
+      controls.innerHTML = '';
+      if (!work) return;
+      const brushS = UI.slider({ name: 'Brush size', min: 8, max: 120, step: 2, value: brush, unit: 'px', onInput: (v) => { brush = +v; } });
+      const row1 = h('div', { class: 'row', style: 'flex-wrap:wrap;gap:8px' },
+        h('button', { class: 'btn secondary sm', onclick: () => autoDetectBubbles() }, ic('wand', 'sm'), 'Auto-detect bubbles'),
+        h('button', { class: 'btn ghost sm', onclick: () => clearSel() }, ic('refresh', 'sm'), 'Clear'),
+        h('button', { class: 'btn ghost sm', onclick: () => undo() }, ic('undo', 'sm'), 'Undo'));
+      const erase = h('button', { class: 'btn primary block', onclick: () => eraseSelected() }, ic('brush', 'sm'), 'Erase selected');
+      controls.append(h('div', { class: 't-cap muted', style: 'line-height:17px', text: 'Brush over the dialogue text or whole speech bubble (painted red). Auto-detect finds white bubbles with text; brush to add/expand. “Erase selected” fills the area with surrounding art — works offline.' }), brushS, row1, erase);
+    }
+    async function save() {
+      if (!work) return;
+      try {
+        const blob = await U.canvasToBlob(work, 'image/png');
+        saved(await U.download(blob, 'cleaned-panel_' + Date.now() + '.png'), U.isApp() ? 'PNG saved to gallery (Pictures/MemiCut)' : 'Cleaned PNG saved');
+      } catch (e) { UI.alert('Save failed', e.message || 'Could not save PNG.', 'alert', 'err'); }
+    }
+    async function apply() {
+      if (!work) return;
+      const b = Shell.busy('Applying cleaned panel…');
+      try {
+        const blob = await U.canvasToBlob(work, 'image/png');
+        const meta = await Media.importFile(new File([blob], 'text-removed.png', { type: 'image/png' }), { kind: 'image' });
+        b.close();
+        if (params.layerId && Ed.p) {
+          const f = M.find(Ed.p, params.layerId);
+          if (f && f.l) {
+            Ed.edit(() => { f.l.media = meta.hash; if (f.l.crop) f.l.crop = { l: 0, t: 0, r: 0, b: 0 }; });
+            Ed.save.flush();
+            UI.toast('Text/bubble removed from layer ✓', { type: 'ok' });
+            Nav.back(); return;
+          }
+        }
+        saved(await U.download(blob, 'cleaned-panel_' + Date.now() + '.png'), U.isApp() ? 'PNG saved to gallery (Pictures/MemiCut)' : 'Cleaned PNG saved');
+      } catch (e) { b.close(); UI.alert('Apply failed', e.message || 'Could not apply cleaned image.', 'alert', 'err'); }
+    }
+    return {
+      el,
+      async mount() {
+        renderControls();
+        const intro = UI.empty('text', 'Remove manhwa dialogue text & speech bubbles. Choose a panel or select an image layer → More → Remove text.', h('button', { class: 'btn primary', onclick: pick }, ic('image', 'sm'), 'Choose panel'));
+        if (params.hash) {
+          try {
+            const blob = await Media.blob(params.hash);
+            if (blob) { const url = URL.createObjectURL(blob); const img = await U.loadImage(url); URL.revokeObjectURL(url); setImage(img); return; }
+          } catch (e) { console.warn('removetext load', e); }
+        }
+        holder.appendChild(intro);
+      },
     };
   });
 
@@ -14601,10 +14872,6 @@ const V3 = (() => {
      ================================================================= */
   async function textBehind() {
     const l = Ed.layer(); if (!l || (l.type !== 'text' && l.type !== 'caption')) { UI.toast('Select a text layer first.', { type: 'warn' }); return; }
-    if (LITE) {
-      UI.alert('Text behind subject', 'Green-screen video: add the subject clip above your text, then Effects → Key & Mask → Chroma Key. Photo cutout (BG Remover AI) is available in Memi Motion.', 'info', 'info');
-      return;
-    }
     const p = Ed.p;
     const idx = p.layers.indexOf(l);
     const above = p.layers.slice(idx + 1);
@@ -16247,7 +16514,7 @@ const V3 = (() => {
       scroll.innerHTML = '';
       const recent = (await DB.list('lib', 'photoIdx:')).map(x => x.value).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12);
       U.append(scroll, [
-        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('brush', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Photo Editor' }), h('p', { text: LITE ? 'Clean photo studio — crop, adjust, filters, effects, text, auto enhance, stickers & collage. Works offline.' : 'Edit photos like CapCut / InShot / PicsArt — crop, filters, text, remove BG, enhance, retouch, collage & AI edits. Also works offline.' }))),
+        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('brush', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Photo Editor' }), h('p', { text: LITE ? 'Clean photo studio — crop, adjust, filters, effects, text, auto enhance, remove BG, stickers & collage. Works offline.' : 'Edit photos like CapCut / InShot / PicsArt — crop, filters, text, remove BG, enhance, retouch, collage & AI edits. Also works offline.' }))),
         h('div', { class: 'pad', style: 'display:flex;flex-direction:column;gap:10px;padding-top:12px' },
           h('button', { class: 'btn primary block', onclick: pickImage }, ic('image', 'sm'), 'Choose photo from gallery'),
           h('div', { class: 'v3-grid2', style: 'padding:0' },
@@ -16282,7 +16549,7 @@ const V3 = (() => {
     }
     function renderTools() {
       if (!toolsEl) return;
-      const primary = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ...(LITE ? [] : [['bg', 'BG', 'wand']]), ['enhance', 'Enhance', 'zap']];
+      const primary = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ['bg', 'BG', 'wand'], ['enhance', 'Enhance', 'zap']];
       const extra = [['stickers', 'Stickers', 'smile'], ['collage', 'Collage', 'layout'], ['templates', 'Canvas sizes', 'phone']];
       if (!LITE) extra.push(['retouch', 'Retouch', 'brush'], ['erase', 'Eraser', 'eraser'], ['ai', 'AI Edit', 'sparkles']);
       toolsEl.innerHTML = '';
@@ -16783,6 +17050,9 @@ const V3 = (() => {
         row('book', 'Recap Styles', 'Manhwa Recap · Manhwa Explain · Suspense · Hook Intro', () => Nav.go('quickstyle')),
         row('captions', 'Auto Captions', 'Hinglish / Hindi / English captions with 6 styles', () => AIScreens.captionsFromHub()),
         row('sparkles', 'AI Voiceover (TTS)', 'Type script → Hindi / English voiceover, offline (in editor)', () => { if (Ed.p) Ed.P.ttsVoiceover(); else { UI.toast('Open a recap project first, then use Audio → AI Voiceover (TTS).', { ms: 3000 }); } }),
+        row('bulb', 'Idea Finder', 'Paste your script → edit idea, effects, SFX & ready plan', () => Nav.go('idea')),
+        row('wand', 'Remove BG / Change BG', 'Remove photo background offline; Chroma Key for video', () => Nav.go('bgremove')),
+        row('text', 'Remove Text / Bubble', 'Erase manhwa dialogue text & speech bubbles from panels', () => Nav.go('removetext')),
         row('beat', 'Beat Sync', 'Auto-cut clips and add effects on music beats', () => AIScreens.beatsFromHub()),
         row('scissors', 'Smart Scene Cut', 'Detect scene changes in an episode and split into clips', () => Nav.go('scenecut')),
         row('sparkles', 'AI Thumbnail Maker', 'Prompt Builder + Gemini thumbnail for your recap', () => Nav.go('thumb')),
@@ -16809,6 +17079,8 @@ const V3 = (() => {
       ['export', 'Export Queue', () => Nav.go('exportqueue')],
       ['layout', 'Collage Maker', () => openCollageBuilder()],
       ['beat', 'Beat Sync', () => AIScreens.beatsFromHub()],
+      ['wand', 'Remove BG', () => Nav.go('bgremove')],
+      ['text', 'Remove Text', () => Nav.go('removetext')],
       ['fileimp', 'Import .crea', () => Shell.importCrea()],
       ['bulb', 'Idea Finder', () => Nav.go('idea')],
       ['globe', 'Community', () => Nav.go('community')],
@@ -17048,14 +17320,16 @@ const V3 = (() => {
       ]);
       section('Style', [
         ['opacity', 'Opacity', () => P.opacity(), dis], ['zap', 'Enhance', () => openEnhance(), dis],
-        (!LITE && (t === 'video' || t === 'image' || t === 'placeholder')) ? ['brush', 'Change BG', () => openChangeBg(), dis] : null,
+        (t === 'video' || t === 'image' || t === 'placeholder') ? ['brush', 'Change BG', () => openChangeBg(), dis] : null,
+        (t === 'image' && l.media) ? ['wand', 'Remove BG', () => Nav.go('bgremove', { hash: l.media, layerId: l.id }), dis] : null,
+        (t === 'image' && l.media) ? ['text', 'Remove text', () => Nav.go('removetext', { hash: l.media, layerId: l.id }), dis] : null,
         pro ? ['diamond', 'Keyframes', () => P.keyframes(), dis] : null,
         pro ? ['layers', 'Blending', () => P.blend(), dis] : null,
         pro ? ['border', 'Border', () => P.border(), dis] : null,
         (!main && pro) ? ['blend', 'In / Out', () => P.inout(), dis] : null,
         (!main && pro) ? ['up', 'Order', () => openOrderSheet(l), dis] : null,
         (t === 'text' || t === 'caption') ? ['text', 'Text anim', () => P.textAnim(), dis] : null,
-        (!LITE && (t === 'text' || t === 'caption')) ? ['layers', 'Text behind', () => textBehind(), dis] : null,
+        (t === 'text' || t === 'caption') ? ['layers', 'Text behind', () => textBehind(), dis] : null,
         t === 'video' ? ['link', l.muted ? 'Link audio' : 'Unlink audio', () => unlinkAudio(l), dis] : null,
       ]);
       if (E.isMotion() && M.isVisual(l)) section('Motion', [['zap', 'Motion Lab', () => P.motionLab(), dis]]);

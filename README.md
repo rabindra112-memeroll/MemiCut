@@ -21,7 +21,7 @@
 
 | Edition | Live web app | What it is |
 |---|---|---|
-| **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | **~1.1 MB basic editor** built for **manhwa recap & explanation videos**: Basic editing only, **Recap Studio**, Recap Styles (Manhwa Recap · Manhwa Explain · Suspense · Hook Intro), Auto Captions, Voiceover/Music, Beat Sync, Smart Cut, curated **Recap FX** (zoom, shake, film, glow, vignette, flash), Templates, Photo Editor (crop, adjust, filters, effects, text, Auto Enhance, stickers, collage), AI Thumbnail Maker and light packs. Skips Motion Lab, XML/CC, BG Remover/Upscaler models and heavy packs to stay tiny. |
+| **MemiCut Lite** | [`lite.html`](https://rabindra112-memeroll.github.io/MemiCut/lite.html) | **~4.4 MB basic editor** built for **manhwa recap & explanation videos**: Basic editing only, **Recap Studio**, Recap Styles (Manhwa Recap · Manhwa Explain · Suspense · Hook Intro), Auto Captions, Voiceover/Music, Beat Sync, Smart Cut, curated **Recap FX** (zoom, shake, film, glow, vignette, flash), Templates, Photo Editor (crop, adjust, filters, effects, text, Auto Enhance, stickers, collage), AI Thumbnail Maker and light packs. Includes offline BG Remover & Remove Text; skips Motion Lab, XML/CC, Upscaler model and heavy packs to stay lighter. |
 | **Memi Motion** | [`index.html`](https://rabindra112-memeroll.github.io/MemiCut/) | Full Alight Motion-style editor: **Simple + Pro + Motion**, Motion Lab, up to 16 effects per layer, XML/CC library + Alight Motion XML importer, all downloadable Alight Motion & CapCut-style packs, advanced Photo Editor and AI Thumbnail Maker. |
 
 Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are published on **GitHub Releases** (built automatically by GitHub Actions) and are compatible with Obtainium / direct download.
@@ -57,7 +57,18 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.8.2
+## ✨ What's new in v3.9.0
+
+**v3.9.0 — Restored useful features + new Remove Text / Bubble tool:**
+- **New Remove Text / Bubble tool (Lite + Motion)** — erase manhwa dialogue text & whole speech bubbles from panels/photos:
+  - **Auto-detect bubbles** finds white speech bubbles containing text and selects the whole ellipse (text + outline) automatically.
+  - **Brush** selection to add/expand manually (painted red), **Undo**, **Clear**, **Erase selected** — offline boundary-interpolation fill + seam smoothing blends with surrounding art.
+  - Open from **Recap Studio → Remove Text / Bubble**, editor **More → Remove text** on any image layer (updates layer), or directly with Save PNG.
+- **Remove BG restored in MemiCut Lite** — offline BG Remover (TFJS + U²-Net) now works in both editions:
+  - Recap Studio & More tools → Remove BG; editor More → Remove BG / Change BG for image layers; Photo Editor → BG tool; Text behind subject cutout works in Lite again.
+  - Lite still skips ESRGAN upscaler models (Upscaler stays Motion-only), so Lite APK stays smaller than Motion.
+- **Idea Finder visible in Recap Studio** (Lite + Motion) — paste script → edit idea, effects, SFX & ready plan (Gemini key needed).
+- **Change BG restored in Lite**; Text behind subject restored in Lite.
 
 **v3.8.2 — New professional logo + cleaner splash + clearer download note:**
 - **New MemiCut / Memi Motion app icon** — minimal two-tone geometric “M” monogram on graphite with cobalt-blue accent (replaces old cat/ring icon everywhere: launcher icon, PWA icons, favicon, About/Home logo, README/source assets).
@@ -216,7 +227,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.8.2.apk` (~5.4 MB) and `MemiCut-Lite-v3.8.2.apk` (~1.1 MB) (built by Actions).
+  - Latest stable release: `MemiMotion-v3.9.0.apk` (~5.6 MB) and `MemiCut-Lite-v3.9.0.apk` (~4.4 MB with BG Remover) (built by Actions).
   - Direct website downloads (no GitHub redirect): https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk and /download/MemiCut-Lite.apk
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).

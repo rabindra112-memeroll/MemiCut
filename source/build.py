@@ -118,7 +118,6 @@ def main():
     # Lite edition: strip the local TensorFlow.js AI stack (TF.js, U2-Net background remover, ESRGAN upscalers).
     # Those offline models are ~7.3 MB base64 and are only used by Memi Motion's advanced BG remover / upscaler.
     LITE_SKIP_ASSETS = {
-        'asset-tfjs', 'asset-u2net-graph', 'asset-u2net-weights',
         'asset-esrgan-x2-model', 'asset-esrgan-x2-weights', 'asset-esrgan-x4-model', 'asset-esrgan-x4-weights',
     }
     def assets_for(edition):

@@ -687,10 +687,6 @@ const V3 = (() => {
      ================================================================= */
   async function textBehind() {
     const l = Ed.layer(); if (!l || (l.type !== 'text' && l.type !== 'caption')) { UI.toast('Select a text layer first.', { type: 'warn' }); return; }
-    if (LITE) {
-      UI.alert('Text behind subject', 'Green-screen video: add the subject clip above your text, then Effects → Key & Mask → Chroma Key. Photo cutout (BG Remover AI) is available in Memi Motion.', 'info', 'info');
-      return;
-    }
     const p = Ed.p;
     const idx = p.layers.indexOf(l);
     const above = p.layers.slice(idx + 1);
@@ -2333,7 +2329,7 @@ const V3 = (() => {
       scroll.innerHTML = '';
       const recent = (await DB.list('lib', 'photoIdx:')).map(x => x.value).filter(Boolean).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 12);
       U.append(scroll, [
-        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('brush', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Photo Editor' }), h('p', { text: LITE ? 'Clean photo studio — crop, adjust, filters, effects, text, auto enhance, stickers & collage. Works offline.' : 'Edit photos like CapCut / InShot / PicsArt — crop, filters, text, remove BG, enhance, retouch, collage & AI edits. Also works offline.' }))),
+        h('div', { class: 'v3-hero' }, h('div', { class: 'ic-wrap' }, ic('brush', 'sm')), h('div', { class: 'grow' }, h('h3', { text: 'Photo Editor' }), h('p', { text: LITE ? 'Clean photo studio — crop, adjust, filters, effects, text, auto enhance, remove BG, stickers & collage. Works offline.' : 'Edit photos like CapCut / InShot / PicsArt — crop, filters, text, remove BG, enhance, retouch, collage & AI edits. Also works offline.' }))),
         h('div', { class: 'pad', style: 'display:flex;flex-direction:column;gap:10px;padding-top:12px' },
           h('button', { class: 'btn primary block', onclick: pickImage }, ic('image', 'sm'), 'Choose photo from gallery'),
           h('div', { class: 'v3-grid2', style: 'padding:0' },
@@ -2368,7 +2364,7 @@ const V3 = (() => {
     }
     function renderTools() {
       if (!toolsEl) return;
-      const primary = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ...(LITE ? [] : [['bg', 'BG', 'wand']]), ['enhance', 'Enhance', 'zap']];
+      const primary = [['crop', 'Crop', 'ratio'], ['adjust', 'Adjust', 'sliders'], ['filters', 'Filters', 'palette'], ['effects', 'Effects', 'effects'], ['text', 'Text', 'text'], ['bg', 'BG', 'wand'], ['enhance', 'Enhance', 'zap']];
       const extra = [['stickers', 'Stickers', 'smile'], ['collage', 'Collage', 'layout'], ['templates', 'Canvas sizes', 'phone']];
       if (!LITE) extra.push(['retouch', 'Retouch', 'brush'], ['erase', 'Eraser', 'eraser'], ['ai', 'AI Edit', 'sparkles']);
       toolsEl.innerHTML = '';
@@ -2869,6 +2865,9 @@ const V3 = (() => {
         row('book', 'Recap Styles', 'Manhwa Recap · Manhwa Explain · Suspense · Hook Intro', () => Nav.go('quickstyle')),
         row('captions', 'Auto Captions', 'Hinglish / Hindi / English captions with 6 styles', () => AIScreens.captionsFromHub()),
         row('sparkles', 'AI Voiceover (TTS)', 'Type script → Hindi / English voiceover, offline (in editor)', () => { if (Ed.p) Ed.P.ttsVoiceover(); else { UI.toast('Open a recap project first, then use Audio → AI Voiceover (TTS).', { ms: 3000 }); } }),
+        row('bulb', 'Idea Finder', 'Paste your script → edit idea, effects, SFX & ready plan', () => Nav.go('idea')),
+        row('wand', 'Remove BG / Change BG', 'Remove photo background offline; Chroma Key for video', () => Nav.go('bgremove')),
+        row('text', 'Remove Text / Bubble', 'Erase manhwa dialogue text & speech bubbles from panels', () => Nav.go('removetext')),
         row('beat', 'Beat Sync', 'Auto-cut clips and add effects on music beats', () => AIScreens.beatsFromHub()),
         row('scissors', 'Smart Scene Cut', 'Detect scene changes in an episode and split into clips', () => Nav.go('scenecut')),
         row('sparkles', 'AI Thumbnail Maker', 'Prompt Builder + Gemini thumbnail for your recap', () => Nav.go('thumb')),
@@ -2895,6 +2894,8 @@ const V3 = (() => {
       ['export', 'Export Queue', () => Nav.go('exportqueue')],
       ['layout', 'Collage Maker', () => openCollageBuilder()],
       ['beat', 'Beat Sync', () => AIScreens.beatsFromHub()],
+      ['wand', 'Remove BG', () => Nav.go('bgremove')],
+      ['text', 'Remove Text', () => Nav.go('removetext')],
       ['fileimp', 'Import .crea', () => Shell.importCrea()],
       ['bulb', 'Idea Finder', () => Nav.go('idea')],
       ['globe', 'Community', () => Nav.go('community')],
@@ -3134,14 +3135,16 @@ const V3 = (() => {
       ]);
       section('Style', [
         ['opacity', 'Opacity', () => P.opacity(), dis], ['zap', 'Enhance', () => openEnhance(), dis],
-        (!LITE && (t === 'video' || t === 'image' || t === 'placeholder')) ? ['brush', 'Change BG', () => openChangeBg(), dis] : null,
+        (t === 'video' || t === 'image' || t === 'placeholder') ? ['brush', 'Change BG', () => openChangeBg(), dis] : null,
+        (t === 'image' && l.media) ? ['wand', 'Remove BG', () => Nav.go('bgremove', { hash: l.media, layerId: l.id }), dis] : null,
+        (t === 'image' && l.media) ? ['text', 'Remove text', () => Nav.go('removetext', { hash: l.media, layerId: l.id }), dis] : null,
         pro ? ['diamond', 'Keyframes', () => P.keyframes(), dis] : null,
         pro ? ['layers', 'Blending', () => P.blend(), dis] : null,
         pro ? ['border', 'Border', () => P.border(), dis] : null,
         (!main && pro) ? ['blend', 'In / Out', () => P.inout(), dis] : null,
         (!main && pro) ? ['up', 'Order', () => openOrderSheet(l), dis] : null,
         (t === 'text' || t === 'caption') ? ['text', 'Text anim', () => P.textAnim(), dis] : null,
-        (!LITE && (t === 'text' || t === 'caption')) ? ['layers', 'Text behind', () => textBehind(), dis] : null,
+        (t === 'text' || t === 'caption') ? ['layers', 'Text behind', () => textBehind(), dis] : null,
         t === 'video' ? ['link', l.muted ? 'Link audio' : 'Unlink audio', () => unlinkAudio(l), dis] : null,
       ]);
       if (E.isMotion() && M.isVisual(l)) section('Motion', [['zap', 'Motion Lab', () => P.motionLab(), dis]]);

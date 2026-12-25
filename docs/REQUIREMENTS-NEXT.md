@@ -884,3 +884,15 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Tag `v3.8.2` workflow run 51751265953 success; assets `MemiMotion-v3.8.2.apk` (5.63 MB), `MemiCut-Lite-v3.8.2.apk` (1.20 MB) + SHA256SUMS; auto-published `download/MemiMotion-v3.8.2.apk`, `download/MemiCut-Lite-v3.8.2.apk`, aliases + `latest.json` (version 3.8.2, sha256 matching release assets).
 - Live website manifest verified version 3.8.2; versioned URLs 200 with matching sizes. Discord updates/website/app 204; Telegram channel + group 200; release notes updated.
 - New M-monogram icon + clean splash live on web; download sheet clarifies github.io hosting (not github.com redirect) and Brave "File might be harmful" APK warning (tap Download anyway).
+
+### R33. v3.9.0 Restored Lite features + Remove Text/Bubble tool (2026-12-25)
+- User complained Lite lost useful features (Idea Finder, Remove BG) and requested a Remove Text tool in both editions to erase manhwa dialogue text + whole speech bubble by selection.
+- Lite build: `LITE_SKIP_ASSETS` now only strips ESRGAN x2/x4 models; TFJS + U-Net restored in lite.html (6.84 MB html; APK ~4.4 MB) so offline BG Remover works in Lite again. Upscaler remains Motion-only.
+- Restored UI in Lite: BG Remover screen guard removed; AI hub BG Remover card shown; Recap Studio + More tools BG/Remove Text; editor More Change BG + direct Remove BG/Remove text for image layers; Text behind subject working in Lite; Photo Editor BG tool + hero copy; Lens? unchanged.
+- Added Idea Finder row in Recap Studio (and remains in More tools/AI hub).
+- Implemented new `Nav.register('removetext')` screen (both editions):
+  - Canvas brush selection overlay (red tint), brush size slider, Clear, Undo stack, Save PNG, Apply (updates image layer media via Ed.edit if layerId).
+  - Auto-detect white speech bubbles: downscale to 900px, connected components of near-white pixels (not touching border, reasonable area), require dark ink pixels, select whole ellipse (bbox expanded 1.12 + margin) so text, outline and tail area removed together.
+  - Erase selected: offline inpainting using horizontal + vertical boundary interpolation merge + 2 smoothing passes on masked region; tested on synthetic manhwa bubble: center white/black text replaced by surrounding gray background (107,114,128).
+  - Entry points: Recap Studio row, editor More → Remove text (image layers), More tools Lite.
+- Version bumped 3.9.0 / versionCode 17.
