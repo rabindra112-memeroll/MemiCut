@@ -843,3 +843,7 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Hardened Android: `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules` excluding root/file/database/sharedpref/external from cloud backup & device transfer (prevents project/media/API key leak into cloud backups); WebView `setAllowFileAccessFromFileURLs(false)`, `setAllowUniversalAccessFromFileURLs(false)`, Safe Browsing enabled; native `openLink` only accepts http/https (blocks file/content/javascript/intent).
 - Added `docs/SECURITY-HARDENING.md` checklist: rotate Telegram token if ever exposed, backup signing keystore offline, Supabase bug endpoint rate-limit/cleanup, Gemini key future encrypted storage, moderator least privilege.
 - Bumped 3.7.1 / versionCode 13.
+
+### R26. v3.7.1 released & verified (2026-12-25)
+- Tag `v3.7.1` workflow run 51744348774 success; assets `MemiMotion-v3.7.1.apk` (5.57 MB), `MemiCut-Lite-v3.7.1.apk` (1.13 MB), `SHA256SUMS.txt`; auto-published to `download/` on main (commit caaa252) with SHA256 matching release assets; live website direct download URLs verified matching updated sizes.
+- Discord updates/website/app 204; Telegram channel updates + group 200; release notes updated with security hardening details.
