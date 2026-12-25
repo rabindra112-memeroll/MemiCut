@@ -193,10 +193,11 @@ const NextFeatures = (() => {
     const aliasM = siteBase + 'download/MemiMotion.apk';
     const aliasL = siteBase + 'download/MemiCut-Lite.apk';
     let mUrl = aliasM, lUrl = aliasL;
-    let verNote = 'Direct APK download from MemiCut website (no GitHub redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.';
+    let verNote = 'Direct APK download from MemiCut website (hosted on rabindra112-memeroll.github.io — not a github.com redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.';
     const noteEl = h('div', { class: 't-cap muted', style: 'line-height:17px', text: verNote });
     sh = UI.sheet({ title: 'Download app', body: h('div', { class: 'col', style: 'gap:10px' },
       noteEl,
+      h('div', { class: 't-cap muted', style: 'line-height:16px', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: '10px', padding: '8px 10px', text: 'Browser may show a “File might be harmful” warning for any APK — this is normal for sideloading. Tap Download anyway; file is signed and SHA-256 is in the website latest.json / release SHA256SUMS.' }),
       opt('sparkles', 'Memi Motion — Full', '~5.4 MB', 'All-in-one editor: Pro + Motion modes, Motion Lab, XML/CC importer, BG Remover, Upscaler, Retouch, AI Photo Edits, all AM/CapCut packs.', () => mUrl, true),
       opt('book', 'MemiCut Lite — Basic', '~1.1 MB', 'Fast & light for manhwa recap & explanation videos: Recap Studio, Auto Captions, Recap FX, Photo Editor, templates & light packs.', () => lUrl, false),
       h('div', { class: 't-cap muted', style: 'text-align:center;padding-top:2px', text: 'Both apps work offline · no login · no watermark.' }),
@@ -209,7 +210,7 @@ const NextFeatures = (() => {
         const j = await r.json();
         if (j && j.motion) mUrl = /^https?:/i.test(j.motion) ? j.motion : siteBase + String(j.motion).replace(/^\/+/, '');
         if (j && j.lite) lUrl = /^https?:/i.test(j.lite) ? j.lite : siteBase + String(j.lite).replace(/^\/+/, '');
-        if (j && j.version) noteEl.textContent = 'Latest v' + j.version + ' · direct APK download from MemiCut website (no GitHub redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.';
+        if (j && j.version) noteEl.textContent = 'Latest v' + j.version + ' · direct APK download from MemiCut website (hosted on rabindra112-memeroll.github.io — not a github.com redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.';
       } catch (e) { }
     })();
   }

@@ -59,7 +59,13 @@ def main():
 
     def make_body_head(edition):
         app = 'MemiCut Lite' if edition == 'lite' else 'Memi Motion'
-        splash_svg = f'<img src="{icon_uri}" alt="{app}" width="132" height="132">'
+        if edition == 'lite':
+            wordmark = 'Memi<b>Cut</b> <span class="splash-lite">Lite</span>'
+            tagline = 'Basic editor · Manhwa recap &amp; explanation'
+        else:
+            wordmark = 'Memi <b>Motion</b>'
+            tagline = 'Offline video &amp; photo studio'
+        splash_svg = f'<div class="splash-inner"><img src="{icon_uri}" alt="{app}" width="112" height="112"><div class="splash-name">{wordmark}</div><div class="splash-tag">{tagline}</div></div>'
         return f'''</head>
 <body>
 <div id="app"></div>

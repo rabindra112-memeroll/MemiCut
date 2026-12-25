@@ -872,3 +872,10 @@ Interpretation — **Object tool = universal layer/object selection & management
 ### R30. v3.8.1 released & verified (2026-12-25)
 - Tag `v3.8.1` workflow run 51749201315 success; assets `MemiMotion-v3.8.1.apk` (5.57 MB), `MemiCut-Lite-v3.8.1.apk` (1.13 MB) + SHA256SUMS; auto-published versioned files + `latest.json` (version 3.8.1, sizes/sha256) and aliases on main; live website manifest verified version 3.8.1 and versioned URLs return 200 with matching sizes; previous versioned 3.8.0 files replaced (old builds still on GitHub Releases).
 - Discord updates/website/app 204; Telegram channel + group 200; release notes updated.
+
+### R31. v3.8.2 New professional logo/icon + clean splash + download warning note (2026-12-25)
+- User feedback: splash logo looked bad; requested professional logo; also confused Brave's "File might be harmful" warning on github.io as GitHub redirect.
+- Designed new minimal two-tone geometric "M" monogram icon (graphite rounded square, white left + cobalt-blue gradient right stroke) rendered at 512/192/maskable sizes via Chromium; replaced all icon copies: repo root icon-192/512/maskable/MemiCut-icon-512, source/assets icons, Android drawable/ic_launcher.png, workspace icon.
+- Splash updated in both build.py: centered 112px icon + brand wordmark + edition tagline (Memi Motion: "Offline video & photo studio"; Lite: "Basic editor · Manhwa recap & explanation"), removed old glow/shadow CSS, added splash-inner/name/tag styles in theme.css.
+- Download sheet note clarified host is MemiCut website on rabindra112-memeroll.github.io (not github.com redirect) and adds warning explanation box: "File might be harmful" is normal for APK sideload; tap Download anyway; signed + SHA-256 in latest.json/SHA256SUMS.
+- Version bumped 3.8.2 / versionCode 16.

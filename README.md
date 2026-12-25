@@ -57,7 +57,13 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.8.1
+## ✨ What's new in v3.8.2
+
+**v3.8.2 — New professional logo + cleaner splash + clearer download note:**
+- **New MemiCut / Memi Motion app icon** — minimal two-tone geometric “M” monogram on graphite with cobalt-blue accent (replaces old cat/ring icon everywhere: launcher icon, PWA icons, favicon, About/Home logo, README/source assets).
+- **New splash screen** — clean centered icon + brand wordmark + edition tagline (Memi Motion / MemiCut Lite), removed glow/blur; calmer and more professional startup on web and APK.
+- **Download app sheet note** — clarified files are served directly from the MemiCut website (`rabindra112-memeroll.github.io`, not a `github.com` redirect) and that browsers show “File might be harmful” for any APK sideload — tap Download anyway; signed APK with SHA-256 available.
+- Includes v3.8.1 versioned direct downloads (`MemiMotion-v3.8.2.apk`, `MemiCut-Lite-v3.8.2.apk`) + `latest.json`.
 
 **v3.8.1 — Latest-version direct APK downloads (no old-file confusion):**
 - Direct download files now have **versioned filenames** (`MemiMotion-v3.8.1.apk`, `MemiCut-Lite-v3.8.1.apk`) + `download/latest.json` manifest.
@@ -210,7 +216,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.8.1.apk` (~5.4 MB) and `MemiCut-Lite-v3.8.1.apk` (~1.1 MB) (built by Actions).
+  - Latest stable release: `MemiMotion-v3.8.2.apk` (~5.4 MB) and `MemiCut-Lite-v3.8.2.apk` (~1.1 MB) (built by Actions).
   - Direct website downloads (no GitHub redirect): https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk and /download/MemiCut-Lite.apk
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).
