@@ -57,7 +57,13 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.7.0
+## ✨ What's new in v3.7.1
+
+**v3.7.1 — Security & privacy hardening:**
+- **Android cloud backup disabled** (`allowBackup=false` + `dataExtractionRules`) so projects, media and locally stored Gemini key never get copied into Google cloud backup / device transfer.
+- **WebView hardening** — file:// pages cannot read other local files or universal origins, Safe Browsing enabled; native `openLink` bridge only opens `http/https` links (blocks `file:`, `content:`, `javascript:`, `intent:` schemes).
+- Security checklist added at `docs/SECURITY-HARDENING.md` (rotate Telegram token if ever exposed, backup keystore offline, Supabase bug-inbox rate-limit/cleanup, least-privilege bots).
+- All v3.7.0 features included (About/Settings Download app button + direct website APK downloads).
 
 **v3.7.0 — Direct APK download from About / Settings:**
 - **Download app (APK) button** added in **About** and **Settings → About** in both Memi Motion and MemiCut Lite.
@@ -191,7 +197,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.7.0.apk` (~5.4 MB) and `MemiCut-Lite-v3.7.0.apk` (~1.1 MB) (built by Actions).
+  - Latest stable release: `MemiMotion-v3.7.1.apk` (~5.4 MB) and `MemiCut-Lite-v3.7.1.apk` (~1.1 MB) (built by Actions).
   - Direct website downloads (no GitHub redirect): https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk and /download/MemiCut-Lite.apk
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).

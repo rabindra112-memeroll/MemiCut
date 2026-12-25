@@ -837,3 +837,9 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Tag `v3.7.0` workflow run 51743253345 success; assets `MemiMotion-v3.7.0.apk` (5.56 MB), `MemiCut-Lite-v3.7.0.apk` (1.13 MB), `SHA256SUMS.txt`; signing cert unchanged.
 - Workflow auto-published built APKs to `download/MemiMotion.apk` + `download/MemiCut-Lite.apk` on main (commit 714f2ac, "[skip ci]"); SHA256 matches release assets. Direct website download URLs serve latest APKs (no GitHub redirect).
 - Discord updates/website/app 204; Telegram channel updates + community group 200; release notes updated with direct-download details. Live repo main includes download files + About/Settings download button.
+
+### R25. v3.7.1 Security hardening (2026-12-25)
+- Audit performed: secrets not in repo; Supabase anon insert-only RLS + private webhook; WebView mixed content blocked; stable signing.
+- Hardened Android: `allowBackup=false`, `fullBackupContent=false`, `dataExtractionRules` excluding root/file/database/sharedpref/external from cloud backup & device transfer (prevents project/media/API key leak into cloud backups); WebView `setAllowFileAccessFromFileURLs(false)`, `setAllowUniversalAccessFromFileURLs(false)`, Safe Browsing enabled; native `openLink` only accepts http/https (blocks file/content/javascript/intent).
+- Added `docs/SECURITY-HARDENING.md` checklist: rotate Telegram token if ever exposed, backup signing keystore offline, Supabase bug endpoint rate-limit/cleanup, Gemini key future encrypted storage, moderator least privilege.
+- Bumped 3.7.1 / versionCode 13.

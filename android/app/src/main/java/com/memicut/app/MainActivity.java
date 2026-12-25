@@ -75,6 +75,9 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(true);
         s.setAllowContentAccess(true);
+        // Harden WebView: local assets only; never allow file:// pages to read other local files / remote origins.
+        try { s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false); } catch (Exception e) { }
+        try { s.setSafeBrowsingEnabled(true); } catch (Exception e) { }
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setSupportMultipleWindows(false);
@@ -369,9 +372,12 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void openLink(final String url) {
             if (url == null || url.trim().isEmpty()) return;
+            final String u = url.trim();
+            // Only allow web links from the app bridge (blocks file/content/javascript/intent schemes).
+            if (!(u.startsWith("https://") || u.startsWith("http://"))) return;
             runOnUiThread(() -> {
                 try {
-                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+                    Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u));
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(i);
                 } catch (Exception e) {
