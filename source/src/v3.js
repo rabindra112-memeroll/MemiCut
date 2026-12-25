@@ -2864,7 +2864,13 @@ const V3 = (() => {
       h('div', { class: 'card group list', style: 'margin:0 16px' },
         row('book', 'Recap Styles', 'Manhwa Recap · Manhwa Explain · Suspense · Hook Intro', () => Nav.go('quickstyle')),
         row('captions', 'Auto Captions', 'Hinglish / Hindi / English captions with 6 styles', () => AIScreens.captionsFromHub()),
-        row('sparkles', 'AI Voiceover (TTS)', 'Type script → Hindi / English voiceover, offline (in editor)', () => { if (Ed.p) Ed.P.ttsVoiceover(); else { UI.toast('Open a recap project first, then use Audio → AI Voiceover (TTS).', { ms: 3000 }); } }),
+        row('sparkles', 'AI Voiceover (TTS)', 'Type script → Hindi / English voiceover, offline (in editor)', async () => {
+          if (Ed.p) { Ed.P.ttsVoiceover(); return; }
+          const list = await Projects.list();
+          if (!list.length) { UI.toast('Create a project first, then use AI Voiceover (TTS).', { type: 'warn', ms: 2600 }); return; }
+          const sh = UI.sheet({ title: 'AI Voiceover — choose project', body: h('div', { class: 'col', style: 'gap:0;margin:0 -16px' }) });
+          list.slice(0, 30).forEach(e => sh.body.appendChild(h('button', { class: 'li', style: 'width:100%;text-align:left', onclick: () => { sh.close(); Session.p = null; Nav.go('editor', { id: e.id, tool: 'tts' }); } }, h('div', { class: 'li-ic' }, ic('film', 'sm')), h('div', { class: 'grow', style: 'min-width:0' }, h('div', { class: 'li-t ell', text: e.name }), h('div', { class: 'li-s', text: U.dur(e.dur) + ' · ' + (e.layers || 0) + ' layers' })), ic('chevr', 'sm'))));
+        }),
         row('bulb', 'Idea Finder', 'Paste your script → edit idea, effects, SFX & ready plan', () => Nav.go('idea')),
         row('wand', 'Remove BG / Change BG', 'Remove photo background offline; Chroma Key for video', () => Nav.go('bgremove')),
         row('text', 'Remove Text / Bubble', 'Erase manhwa dialogue text & speech bubbles from panels', () => Nav.go('removetext')),
@@ -2908,6 +2914,7 @@ const V3 = (() => {
       ['bulb', 'Idea Finder', () => Nav.go('idea')],
       ['captions', 'Auto Captions', () => AIScreens.captionsFromHub()],
       ['wand', 'BG Remover', () => Nav.go('bgremove')],
+      ['text', 'Remove Text', () => Nav.go('removetext')],
       ['upscale', 'Upscaler', () => Nav.go('upscale')],
       ['globe', 'Community', () => Nav.go('community')],
       ['refresh', 'Updates', () => Nav.go('updates')],
@@ -3117,6 +3124,8 @@ const V3 = (() => {
           section('Studio', [
             !LITE ? ['layers', 'XML / CC', () => ccSheet()] : null, ['image', 'Cover', () => openCoverPicker()],
             ['sparkles', 'Quick Style', () => Nav.go('quickstyle')], ['scissors', 'Smart Cut', () => Nav.go('scenecut')],
+            ['wand', 'Remove BG', () => Nav.go('bgremove')], ['text', 'Remove text', () => Nav.go('removetext')],
+            ['bulb', 'Idea Finder', () => Nav.go('idea')],
             ['brush', 'Photo Editor', () => Nav.go('photo')], ['music', 'Sounds', () => E.sfxSheet()],
           ]);
           section('Layers', [

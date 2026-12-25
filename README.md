@@ -57,7 +57,13 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.9.0
+## ✨ What's new in v3.9.1
+
+**v3.9.1 — Make sure every Recap Studio / editor feature actually opens:**
+- **AI Voiceover (TTS) from Recap Studio now works without an open project** — tap it → choose a project from a picker → editor opens with the TTS sheet automatically (earlier it only showed a toast unless a project was `Ed.p`).
+- **Remove BG / Remove text / Idea Finder added to editor “More tools”** (no layer selected → Studio section) in both editions, plus Home → More tools → Remove Text in Memi Motion.
+- Reminder: these features are in **v3.9.0+**; older APKs (v3.8.2 and below) don't have them — install v3.9.1 from About → Download app (sheet will show Latest v3.9.1).
+- Includes v3.9.0: Remove Text / Bubble (auto-detect + brush + offline inpaint) in both apps, BG Remover back in Lite, Idea Finder in Recap Studio, Change BG/Text behind restored in Lite.
 
 **v3.9.0 — Restored useful features + new Remove Text / Bubble tool:**
 - **New Remove Text / Bubble tool (Lite + Motion)** — erase manhwa dialogue text & whole speech bubbles from panels/photos:
@@ -227,7 +233,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.9.0.apk` (~5.6 MB) and `MemiCut-Lite-v3.9.0.apk` (~4.4 MB with BG Remover) (built by Actions).
+  - Latest stable release: `MemiMotion-v3.9.1.apk` (~5.6 MB) and `MemiCut-Lite-v3.9.1.apk` (~3.7 MB with BG Remover) (built by Actions).
   - Direct website downloads (no GitHub redirect): https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk and /download/MemiCut-Lite.apk
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).

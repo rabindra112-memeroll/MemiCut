@@ -896,3 +896,10 @@ Interpretation — **Object tool = universal layer/object selection & management
   - Erase selected: offline inpainting using horizontal + vertical boundary interpolation merge + 2 smoothing passes on masked region; tested on synthetic manhwa bubble: center white/black text replaced by surrounding gray background (107,114,128).
   - Entry points: Recap Studio row, editor More → Remove text (image layers), More tools Lite.
 - Version bumped 3.9.0 / versionCode 17.
+
+### R34. v3.9.1 Recap Studio/editor feature entry fixes (2026-12-25)
+- User said listed features existed but "inside" they were missing (screenshots were v3.8.2 old install). Fixed actual UX gaps in v3.9.x:
+  - Recap Studio AI Voiceover (TTS) now opens project picker when no Ed.p and navigates to editor with tool:'tts' (editor mount opens TTS sheet); earlier from hub only toasted.
+  - Editor More tools (no layer selected) Studio section now includes Remove BG, Remove text, Idea Finder in both editions (so they are reachable from the main More sheet, not only on selected image layers).
+  - Memi Motion Home More tools hub also includes Remove Text.
+- Version 3.9.1 / versionCode 18. Note for user: screenshots showing old Recap Studio without new rows are v3.8.2 or older; must install v3.9.0+ APK.

@@ -17,8 +17,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.9.0',
-  VERSION_CODE: 17,
+  VERSION_NAME: '3.9.1',
+  VERSION_CODE: 18,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -8924,6 +8924,7 @@ const Ed = (() => {
         if (tool === 'captions') setTimeout(() => E.captions(), 300);
         if (tool === 'beats') setTimeout(() => E.P.beats(), 300);
         if (tool === 'export') setTimeout(() => E.X.open(), 300);
+        if (tool === 'tts') setTimeout(() => E.P.ttsVoiceover(), 300);
       },
       unmount() {
         alive = false;
