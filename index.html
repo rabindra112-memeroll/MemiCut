@@ -1004,8 +1004,8 @@ const CONFIG = {
   APP_TAGLINE: IS_LITE ? 'Fast, light video & photo editor for every phone.' : 'Alight Motion-style video, XML/CC & photo editor.',
   EDITION,
   IS_LITE,
-  VERSION_NAME: '3.8.0',
-  VERSION_CODE: 14,
+  VERSION_NAME: '3.8.1',
+  VERSION_CODE: 15,
 
   GEMINI: {
     ENDPOINT: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -13141,18 +13141,33 @@ const NextFeatures = (() => {
       try { Diag.add('download', 'Opened direct APK download', label + ' · ' + url); } catch (e) { }
       U.openLink(url);
     };
-    const opt = (icon, title, size, sub, url, primary) => h('button', { class: 'download-opt' + (primary ? ' primary' : ''), onclick: () => { try { sh && sh.close(); } catch (e) { } setTimeout(() => openApk(title, url), 80); } },
+    const opt = (icon, title, size, sub, getUrl, primary) => h('button', { class: 'download-opt' + (primary ? ' primary' : ''), onclick: () => { try { sh && sh.close(); } catch (e) { } setTimeout(() => openApk(title, getUrl()), 80); } },
       h('div', { class: 'do-top' }, h('div', { class: 'do-ic' }, ic(icon, 'sm')), h('div', { class: 'do-t', text: title }), h('span', { class: 'do-meta', text: size })),
       h('div', { class: 'do-s', text: sub }),
       h('div', { class: 'do-cta', text: 'Download APK  ↓' }));
-    const mUrl = (CONFIG.LINKS && CONFIG.LINKS.apkMotion) || 'https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk';
-    const lUrl = (CONFIG.LINKS && CONFIG.LINKS.apkLite) || 'https://rabindra112-memeroll.github.io/MemiCut/download/MemiCut-Lite.apk';
+    const siteBase = 'https://rabindra112-memeroll.github.io/MemiCut/';
+    const aliasM = siteBase + 'download/MemiMotion.apk';
+    const aliasL = siteBase + 'download/MemiCut-Lite.apk';
+    let mUrl = aliasM, lUrl = aliasL;
+    let verNote = 'Direct APK download from MemiCut website (no GitHub redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.';
+    const noteEl = h('div', { class: 't-cap muted', style: 'line-height:17px', text: verNote });
     sh = UI.sheet({ title: 'Download app', body: h('div', { class: 'col', style: 'gap:10px' },
-      h('div', { class: 't-cap muted', style: 'line-height:17px', text: 'Direct APK download from MemiCut website (no GitHub redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.' }),
-      opt('sparkles', 'Memi Motion — Full', '~5.4 MB', 'All-in-one editor: Pro + Motion modes, Motion Lab, XML/CC importer, BG Remover, Upscaler, Retouch, AI Photo Edits, all AM/CapCut packs.', mUrl, true),
-      opt('book', 'MemiCut Lite — Basic', '~1.1 MB', 'Fast & light for manhwa recap & explanation videos: Recap Studio, Auto Captions, Recap FX, Photo Editor, templates & light packs.', lUrl, false),
+      noteEl,
+      opt('sparkles', 'Memi Motion — Full', '~5.4 MB', 'All-in-one editor: Pro + Motion modes, Motion Lab, XML/CC importer, BG Remover, Upscaler, Retouch, AI Photo Edits, all AM/CapCut packs.', () => mUrl, true),
+      opt('book', 'MemiCut Lite — Basic', '~1.1 MB', 'Fast & light for manhwa recap & explanation videos: Recap Studio, Auto Captions, Recap FX, Photo Editor, templates & light packs.', () => lUrl, false),
       h('div', { class: 't-cap muted', style: 'text-align:center;padding-top:2px', text: 'Both apps work offline · no login · no watermark.' }),
       h('button', { class: 'link', style: 'align-self:center;min-height:34px;font-size:12px;color:var(--secondary)', onclick: () => { try { sh && sh.close(); } catch (e) { } setTimeout(() => U.openLink(CONFIG.GITHUB_RELEASES), 80); } }, 'Older versions — GitHub Releases')) });
+    // Always resolve the NEWEST versioned APK files (unique filenames avoid old-file downloads / browser cache).
+    (async () => {
+      try {
+        const r = await fetch(siteBase + 'download/latest.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!r.ok) return;
+        const j = await r.json();
+        if (j && j.motion) mUrl = /^https?:/i.test(j.motion) ? j.motion : siteBase + String(j.motion).replace(/^\/+/, '');
+        if (j && j.lite) lUrl = /^https?:/i.test(j.lite) ? j.lite : siteBase + String(j.lite).replace(/^\/+/, '');
+        if (j && j.version) noteEl.textContent = 'Latest v' + j.version + ' · direct APK download from MemiCut website (no GitHub redirect). Android 10+ · install over the old app (don\'t uninstall) — projects, videos & edits stay safe.';
+      } catch (e) { }
+    })();
   }
   function sha256Hex(buf) {
     if (!(crypto && crypto.subtle)) return Promise.reject(new Error('SHA-256 verification is not available in this browser.'));

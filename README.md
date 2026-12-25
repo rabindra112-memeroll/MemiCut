@@ -57,7 +57,13 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
 
 > Screenshots are captured at 390×844 (@2x) from the live single-file web apps. Real phone captures can replace them later.
 
-## ✨ What's new in v3.8.0
+## ✨ What's new in v3.8.1
+
+**v3.8.1 — Latest-version direct APK downloads (no old-file confusion):**
+- Direct download files now have **versioned filenames** (`MemiMotion-v3.8.1.apk`, `MemiCut-Lite-v3.8.1.apk`) + `download/latest.json` manifest.
+- Download app sheet fetches `latest.json` (no-cache) and always opens the newest versioned APK — browser “Download file again?” with an old same-name file no longer causes old builds to install.
+- Release CI auto-updates versioned files + `latest.json` + backward-compatible alias files on every stable release.
+- Includes v3.8.0 features: Offline AI Voiceover (Hindi/English TTS), Freeze Frame, 3 recap caption styles, older-versions link + backward compatibility policy.
 
 **v3.8.0 — Phase 1 recap creator features + old-version guarantee:**
 - **Offline AI Voiceover (Text-to-Speech)** — type your recap script → Hindi/English voiceover audio layer added at the playhead. Uses Android's built-in TTS (no internet, no API key); speed + pitch controls; works in editor Add/Audio sheets and Recap Studio. (APK only; web falls back to Voiceover recording.)
@@ -204,7 +210,7 @@ Android floor: **Android 10 (API 29)+**. No Google Play required — APKs are pu
   - Works offline after first load (PWA service worker caches the app + packs).
 - **APK**
   - Download from [GitHub Releases](https://github.com/rabindra112-memeroll/MemiCut/releases).
-  - Latest stable release: `MemiMotion-v3.8.0.apk` (~5.4 MB) and `MemiCut-Lite-v3.8.0.apk` (~1.1 MB) (built by Actions).
+  - Latest stable release: `MemiMotion-v3.8.1.apk` (~5.4 MB) and `MemiCut-Lite-v3.8.1.apk` (~1.1 MB) (built by Actions).
   - Direct website downloads (no GitHub redirect): https://rabindra112-memeroll.github.io/MemiCut/download/MemiMotion.apk and /download/MemiCut-Lite.apk
   - Install via GitHub Releases directly or **Obtainium** (tracks GitHub Releases for auto-updates).
 - **Community / admin**: Supabase project already configured (publishable key in client; admin login is server-verified via `profiles.role='admin'`, no email embedded).

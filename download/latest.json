@@ -1,0 +1,9 @@
+{
+  "version": "3.8.0",
+  "motion": "download/MemiMotion-v3.8.0.apk",
+  "lite": "download/MemiCut-Lite-v3.8.0.apk",
+  "motion_sha256": "9ae1e1ec7b23c93d9e600dc0ed5ab8420db7e8d5167bf4ae245ce63922cd646b",
+  "lite_sha256": "3820bf135e1580d33596f03a41fb0ba61b0a2c53fe17d5a83310e3f6da1efe80",
+  "motion_size": 5570795,
+  "lite_size": 1133950
+}

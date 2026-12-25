@@ -106,9 +106,29 @@ jobs:
           git fetch origin main
           git checkout -B main origin/main
           mkdir -p download
+          rm -f download/MemiMotion-v*.apk download/MemiCut-Lite-v*.apk
+          cp /tmp/memicut-apk/MemiMotion.apk "download/MemiMotion-v${VERSION}.apk"
+          cp /tmp/memicut-apk/MemiCut-Lite.apk "download/MemiCut-Lite-v${VERSION}.apk"
           cp /tmp/memicut-apk/MemiMotion.apk download/MemiMotion.apk
           cp /tmp/memicut-apk/MemiCut-Lite.apk download/MemiCut-Lite.apk
-          git add download/MemiMotion.apk download/MemiCut-Lite.apk
+          VERSION="${VERSION}" python3 - <<'PY'
+          import os, json, hashlib, datetime
+          v = os.environ['VERSION']
+          def meta(name, path):
+              return {'name': name, 'size': os.path.getsize(path), 'sha256': hashlib.sha256(open(path, 'rb').read()).hexdigest()}
+          data = {
+              'version': v,
+              'motion': f'download/MemiMotion-v{v}.apk',
+              'lite': f'download/MemiCut-Lite-v{v}.apk',
+              'motion_sha256': meta('MemiMotion', f'download/MemiMotion-v{v}.apk')['sha256'],
+              'lite_sha256': meta('MemiCut-Lite', f'download/MemiCut-Lite-v{v}.apk')['sha256'],
+              'motion_size': os.path.getsize(f'download/MemiMotion-v{v}.apk'),
+              'lite_size': os.path.getsize(f'download/MemiCut-Lite-v{v}.apk'),
+              'updated_at': datetime.datetime.utcnow().isoformat() + 'Z',
+          }
+          open('download/latest.json', 'w').write(json.dumps(data, indent=2) + '\n')
+          PY
+          git add -A download
           if git diff --cached --quiet; then echo "No APK changes to publish"; else git commit -m "Publish latest APK files for direct website download [skip ci]"; git push origin main; fi
 
       - name: Read release highlights for Discord
