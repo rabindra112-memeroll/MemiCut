@@ -858,3 +858,7 @@ Interpretation — **Object tool = universal layer/object selection & management
 - Caption styles: added **Recap Yellow**, **Recap Box**, **Chapter** presets (alongside existing 6).
 - Quick win: **Freeze frame** in editor More → Layer for visual layers — captures project frame at playhead via `Exporter.framePng`, imports PNG as image layer (1.2s) at playhead.
 - Version bumped 3.8.0 / versionCode 14.
+
+### R28. v3.8.0 released & verified (2026-12-25)
+- Tag `v3.8.0` workflow run 51746374332 success; assets `MemiMotion-v3.8.0.apk` (5.57 MB), `MemiCut-Lite-v3.8.0.apk` (1.13 MB) + SHA256SUMS; auto-published to `download/` on main (commit 339f250), SHA256 matches; live direct URLs verified matching new sizes.
+- Discord updates/website/app 204; Telegram channel + group 200; release notes updated. Old versions remain unaffected and downloadable via GitHub Releases; backward compatibility policy documented.
